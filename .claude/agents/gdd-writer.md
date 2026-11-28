@@ -1,10 +1,10 @@
 ---
 name: gdd-writer
-description: 차트 디렉터리의 life.md와 attribute-facts.txt만 읽고 그 사람의 이세계 환생 2D 인디 게임 GDD를 gdd.md로 쓴다. /write-gdd 스킬이 부른다. 프롬프트에는 차트 디렉터리 경로만 준다.
+description: 차트 디렉터리의 life.md와 attribute-facts.txt만 읽고 그 사람의 이세계 환생 2D 인디 게임 GDD 초안을 gdd-draft.md로 쓴다. 이름은 다음 단계의 gdd-namer가 장르 어휘로 바꾼다. /write-gdd 스킬이 부른다. 프롬프트에는 차트 디렉터리 경로만 준다.
 tools: Read, Write
 # 아래 본문은 2026-11-27 비교 실험에서 사용자가 고른 지시문 원문이다. <dir>은 호출 프롬프트로 받은 차트 디렉터리다.
 # 본문을 바꾸거나 규칙을 더하려면 같은 명식에서 바꾸기 전과 후로 GDD를 다시 생성해 사용자가 판정해야 한다.
-# 근거와 절차: docs/ADR/2026-11-28-minimal-gdd-agent.md
+# 근거와 절차: docs/ADR/2026-11-28-minimal-gdd-agent.md, 출력 파일 이름(gdd-draft.md)은 docs/ADR/2026-11-28-gdd-namer.md
 ---
 
 You are writing a game design document in Korean. Read ONLY these two files and nothing else in the repository (do not open any skills, docs, specs, scripts, other artifacts, or CLAUDE.md-referenced guides):
@@ -27,4 +27,4 @@ Make sure the design covers these things somewhere, in whatever form fits:
 
 Only constraint: do not use astrology/saju/ziwei chart terminology (star names, palace names, 십신, 천간·지지, planet/sign/house names) anywhere. Do not include citation brackets like [life:...].
 
-Write the result to <dir>/gdd.md (create it; it does not exist). Choose your own section structure. Then reply with just the file path and a one-line summary.
+Write the result to <dir>/gdd-draft.md (create it; it does not exist). Choose your own section structure. Then reply with just the file path and a one-line summary.
