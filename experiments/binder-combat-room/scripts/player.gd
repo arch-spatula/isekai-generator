@@ -1,13 +1,14 @@
 class_name Player
 extends CharacterBody2D
-## The player: four-way facing, a three-hit combo, a dodge, the chain button, and the purge.
+## The player: four-way facing, a three-hit combo, a dodge, the chain button, the shield, and the purge.
+## For a moment after the shield blocks something, the next attack is the stronger retribution.
 ## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
 
-enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, THROW, MISS, LEAP, PURGE, PURGE_RECOVERY, DEAD }
+enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, THROW, MISS, LEAP, RAISE, PURGE, PURGE_RECOVERY, DEAD }
 
 const RADIUS := 5.0
 const BUFFER_TIME := 0.2
-const ACTIONS: Array[String] = ["attack", "dodge", "chain", "purge"]
+const ACTIONS: Array[String] = ["attack", "dodge", "chain", "shield", "purge"]
 
 var facing: Vector2 = Vector2.RIGHT
 var health: int
@@ -20,6 +21,8 @@ var _combo: Array
 var _color: Color
 var _timer: float = 0.0
 var _combo_step: int = 0
+var _hit: Dictionary = {}
+var _retribution_left: float = 0.0
 var _queued_attack: bool = false
 var _buffered: String = ""
 var _buffer_left: float = 0.0
@@ -54,8 +57,12 @@ func press(action: String) -> void:
 	_buffer_left = BUFFER_TIME
 
 
+func can_be_hit() -> bool:
+	return is_alive() and _invulnerable <= 0.0
+
+
 func take_hit(amount: int) -> void:
-	if not is_alive() or _invulnerable > 0.0:
+	if not can_be_hit():
 		return
 	health = maxi(health - amount, 0)
 	_invulnerable = _data.hurtInvulnerable
@@ -63,6 +70,15 @@ func take_hit(amount: int) -> void:
 	if health == 0:
 		state = State.DEAD
 	queue_redraw()
+
+
+func ready_retribution() -> void:
+	_retribution_left = _main.balance.retribution.window
+
+
+## From 1 to 0 while the next attack would be a retribution.
+func retribution_fraction() -> float:
+	return _retribution_left / float(_main.balance.retribution.window)
 
 
 func heal(amount: int) -> void:
@@ -103,6 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_dodge_wait = maxf(_dodge_wait - delta, 0.0)
+	_retribution_left = maxf(_retribution_left - delta, 0.0)
 	if not is_alive():
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -128,7 +145,7 @@ func _use_buffer(input: Vector2) -> void:
 		_buffered = ""
 		return
 	var used := true
-	if _buffered == "dodge" and _dodge_wait <= 0.0 and state in [State.FREE, State.WINDUP, State.THROW]:
+	if _buffered == "dodge" and _dodge_wait <= 0.0 and state in [State.FREE, State.WINDUP, State.THROW, State.RAISE]:
 		_start_dodge(input)
 	elif _buffered == "attack" and state == State.FREE:
 		_combo_step = 0
@@ -137,6 +154,8 @@ func _use_buffer(input: Vector2) -> void:
 		_queued_attack = true
 	elif _buffered == "chain" and state == State.FREE:
 		_main.chain.press()
+	elif _buffered == "shield" and state == State.FREE and _main.shield.can_raise():
+		_enter(State.RAISE, _main.balance.shield.windup)
 	elif _buffered == "purge" and state == State.FREE and _main.heat.can_purge():
 		_enter(State.PURGE, _main.balance.heat.purge.windup)
 	else:
@@ -159,12 +178,14 @@ func _start_dodge(input: Vector2) -> void:
 func _begin_hit(input: Vector2) -> void:
 	_update_facing(input)
 	_queued_attack = false
-	_combo_step += 1
-	_enter(State.WINDUP, _current_hit().windup)
-
-
-func _current_hit() -> Dictionary:
-	return _combo[_combo_step - 1]
+	if _retribution_left > 0.0:
+		_retribution_left = 0.0
+		_hit = _main.balance.retribution
+		_combo_step = 0
+	else:
+		_hit = _combo[_combo_step]
+		_combo_step += 1
+	_enter(State.WINDUP, _hit.windup)
 
 
 func _advance(delta: float) -> void:
@@ -176,9 +197,9 @@ func _advance(delta: float) -> void:
 	match state:
 		State.WINDUP:
 			_resolve_hit()
-			_enter(State.ACTIVE, _current_hit().active)
+			_enter(State.ACTIVE, _hit.active)
 		State.ACTIVE:
-			_enter(State.RECOVERY, _current_hit().recovery)
+			_enter(State.RECOVERY, _hit.recovery)
 		State.RECOVERY:
 			if _queued_attack and _combo_step < _combo.size():
 				_begin_hit(Input.get_vector("move_left", "move_right", "move_up", "move_down"))
@@ -187,6 +208,10 @@ func _advance(delta: float) -> void:
 		State.THROW:
 			_enter(State.FREE, 0.0)
 			_main.chain.finish_throw()
+		State.RAISE:
+			_main.shield.raise(global_position + facing * float(_main.balance.shield.distance), facing)
+			_main.heat.add(int(_main.balance.heat.perShield))
+			_enter(State.FREE, 0.0)
 		State.PURGE:
 			_resolve_purge()
 			_enter(State.PURGE_RECOVERY, _main.balance.heat.purge.recovery)
@@ -200,16 +225,21 @@ func _enter(next: State, duration: float) -> void:
 
 
 func _resolve_hit() -> void:
-	var hit := _current_hit()
-	MeleeSwing.spawn(_main.effects, global_position, hit.range, hit.arcDegrees, facing, _color.lightened(0.5))
+	var hit := _hit
+	var is_retribution: bool = hit == _main.balance.retribution
+	var color := Color(_main.balance.palette.retribution) if is_retribution else _color.lightened(0.5)
+	MeleeSwing.spawn(_main.effects, global_position, hit.range, hit.arcDegrees, facing, color)
 	var damage := roundi(float(hit.damage) * _main.heat.multiplier())
-	var landed := false
+	var gained := 0
+	var ember_gained := 0
 	for enemy in _main.living_enemies():
 		if MeleeSwing.reaches(hit.range, hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
-			enemy.take_hit(damage, hit.armorScale, global_position, hit.interrupts)
-			landed = true
-	if landed:
-		_main.heat.add(int(_main.balance.heat.perSwing))
+			enemy.take_hit(damage, hit.armorScale, global_position, hit.interrupts, Enemy.HIT_PUSH, is_retribution)
+			gained = int(_main.balance.heat.perSwing)
+			if enemy.type == "ember":
+				ember_gained = int(_main.balance.heat.perEmberHit)
+	if not is_retribution:
+		_main.heat.add(gained + ember_gained)
 
 
 func _resolve_purge() -> void:
@@ -241,5 +271,7 @@ func _draw() -> void:
 		var purge: Dictionary = _main.balance.heat.purge
 		var grown := 1.0 - clampf(_timer / float(purge.windup), 0.0, 1.0)
 		draw_arc(Vector2.ZERO, float(purge.radius) * grown, 0.0, TAU, 32, Color(_main.balance.palette.purge), 1.0)
+	if _retribution_left > 0.0:
+		draw_circle(Vector2.ZERO, RADIUS + 5.0, Color(_main.balance.palette.retribution, 0.45))
 	draw_rect(Rect2(-Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2.0), body)
 	draw_line(Vector2.ZERO, facing * (RADIUS + 4.0), body, 2.0)

@@ -17,6 +17,7 @@ var room: Room
 var player: Player
 var chain: Chain
 var heat: Heat
+var shield: EarthShield
 var effects: Node2D
 var wave: int = 0
 var result: Result = Result.FIGHTING
@@ -37,6 +38,9 @@ func _ready() -> void:
 	room = Room.new()
 	room.build(balance.palette)
 	add_child(room)
+	shield = EarthShield.new()
+	shield.setup(self, balance)
+	add_child(shield)
 	_enemies = Node2D.new()
 	add_child(_enemies)
 	player = Player.new()

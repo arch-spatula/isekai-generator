@@ -1,6 +1,7 @@
 class_name Enemy
 extends CharacterBody2D
-## One enemy. It walks up to the player, shows its attack area under a white outline, then strikes there.
+## One enemy. It shows a white outline before it attacks: most walk up and strike an area they show,
+## one with a `shotSpeed` keeps its distance and shoots. The raised shield stops both.
 ## Direct hits wear down armor first; damage shared through a bond goes straight to health.
 
 enum State { CHASE, TELEGRAPH, RECOVER, STAGGER, PULLED, DEAD }
@@ -59,7 +60,7 @@ func setup(main: CombatRoom, enemy_type: String, balance: Dictionary) -> void:
 	add_child(shape)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = 1 | EarthShield.LAYER
 
 
 func is_alive() -> bool:
@@ -67,7 +68,7 @@ func is_alive() -> bool:
 
 
 ## A hit dealt by the player, pushing `push` px away. Armor absorbs all of it while any is left.
-func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool, push: float = HIT_PUSH) -> void:
+func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool, push: float = HIT_PUSH, interrupts_heavy: bool = false) -> void:
 	if not is_alive():
 		return
 	var away := (global_position - from).normalized()
@@ -79,7 +80,7 @@ func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool, 
 	if not _main.chain.is_rooted(self):
 		_knockback = away * push * (ARMORED_PUSH_SCALE if armored else 1.0) / KNOCKBACK_TIME
 		_knockback_left = KNOCKBACK_TIME
-	if interrupts and not heavy and state == State.TELEGRAPH:
+	if interrupts and (not heavy or interrupts_heavy) and state == State.TELEGRAPH:
 		_enter(State.STAGGER, _main.balance.interruptStagger)
 	_main.show_hit(global_position, away)
 	_after_damage()
@@ -140,10 +141,16 @@ func _physics_process(delta: float) -> void:
 			facing = direction
 			if not _main.player.is_alive():
 				pass
-			elif to_player.length() <= float(_data.attackRange):
+			elif _can_attack():
 				_enter(State.TELEGRAPH, _data.telegraph)
 			else:
 				velocity = _chase_velocity(direction, delta)
+		State.TELEGRAPH:
+			if _shoots():
+				facing = direction
+		State.RECOVER:
+			if _shoots() and to_player.length() < float(_data.keepDistance):
+				velocity = -direction * float(_data.moveSpeed)
 		State.PULLED:
 			velocity = _pull_velocity * minf(_timer / delta, 1.0)
 	if _knockback_left > 0.0:
@@ -158,6 +165,24 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _shoots() -> bool:
+	return _data.has("shotSpeed")
+
+
+## In range of the player, or of the shield standing in the way.
+func _can_attack() -> bool:
+	var target := _main.player.global_position
+	if _shoots():
+		var query := PhysicsRayQueryParameters2D.create(global_position, target, 1)
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			return false
+	else:
+		var blocked: Variant = _main.shield.crossing(global_position, target)
+		if blocked != null:
+			target = blocked
+	return global_position.distance_to(target) <= float(_data.attackRange)
+
+
 func _chase_velocity(direction: Vector2, delta: float) -> Vector2:
 	var speed := float(_data.moveSpeed)
 	_detour_left -= delta
@@ -168,7 +193,7 @@ func _chase_velocity(direction: Vector2, delta: float) -> Vector2:
 		_detour = get_wall_normal().orthogonal()
 		if _detour.dot(direction) < 0.0:
 			_detour = -_detour
-		_detour_left = (Room.TILE + radius * 2.0) / speed
+		_detour_left = (maxf(Room.TILE, _main.balance.shield.width) + radius * 2.0) / speed
 	var result := (_detour if _detour_left > 0.0 else direction) * speed
 	for other in _main.living_enemies():
 		var gap := global_position - other.global_position
@@ -190,8 +215,15 @@ func _advance() -> void:
 
 func _strike() -> void:
 	var player := _main.player
+	if _shoots():
+		EmberShot.spawn(_main, global_position, facing * float(_data.shotSpeed), int(_data.damage), _data.shotRadius, Color(_data.color))
+		return
 	MeleeSwing.spawn(_main.effects, global_position, _data.attackRange, _data.attackDegrees, facing, Color(_data.color).lightened(0.3))
-	if MeleeSwing.reaches(_data.attackRange, _data.attackDegrees, facing, player.global_position - global_position, Player.RADIUS):
+	var blocked: Variant = _main.shield.crossing(global_position, player.global_position)
+	if blocked != null:
+		if MeleeSwing.reaches(_data.attackRange, _data.attackDegrees, facing, blocked - global_position, EarthShield.THICKNESS):
+			_main.shield.absorb(int(_data.damage))
+	elif MeleeSwing.reaches(_data.attackRange, _data.attackDegrees, facing, player.global_position - global_position, Player.RADIUS):
 		player.take_hit(int(_data.damage))
 
 
@@ -201,7 +233,9 @@ func _enter(next: State, duration: float) -> void:
 
 
 func _draw() -> void:
-	if state == State.TELEGRAPH:
+	if state == State.TELEGRAPH and _shoots():
+		draw_line(Vector2.ZERO, facing * float(_data.attackRange), Color(_palette.telegraph, 0.2), 1.0)
+	elif state == State.TELEGRAPH:
 		MeleeSwing.draw_area(self, _data.attackRange, _data.attackDegrees, facing, Color(_palette.telegraph, 0.15))
 	var body := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 	var color := Color(_data.color)

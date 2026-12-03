@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless checks for stages 1 to 3 of docs/spec/binder-combat-room.md.
+## Headless checks for stages 1 to 4 of docs/spec/binder-combat-room.md.
 ## Run after `godot --headless --path . --import`:
 ##   godot --headless --path . -s res://tests/smoke_test.gd
 ## Exits 0 when every check passes and 1 otherwise. Expected numbers are the spec's, not read back
@@ -26,6 +26,11 @@ func _initialize() -> void:
 	await _check_scorch()
 	await _check_rampage()
 	await _check_purge()
+	await _check_shield_blocks()
+	await _check_shield_lifetime()
+	await _check_retribution()
+	await _check_ember()
+	await _check_icons()
 	await _check_keys()
 	await _check_waves_and_restart()
 	for message in _failures:
@@ -413,12 +418,161 @@ func _check_purge() -> void:
 	_check(far.health == 30, "a purge reaches 48")
 
 
-## The real keys, through the input map: Z attacks, X dodges, C throws, Space purges.
+## The player faces right and the shield stands in front.
+func _raise_shield() -> void:
+	_main.player.facing = Vector2.RIGHT
+	await _press("shield")
+	await _until_free()
+	await _ticks(2)
+
+
+func _check_shield_blocks() -> void:
+	await _fresh()
+	var player := _main.player
+	var shield := _main.shield
+	await _raise_shield()
+	_check(shield.is_standing() and shield.position == OPEN + Vector2(14, 0) and _main.heat.value == 5, "the shield stands 14 ahead and costs 5 heat")
+	var goblin := _main.spawn_enemy("goblin", OPEN + Vector2(50, 0))
+	for i in 240:
+		await physics_frame
+		if shield.durability < 40:
+			break
+	_check(shield.durability == 32 and player.health == 100, "a goblin's strike hits the shield for 8 instead of the player")
+	goblin.set_physics_process(false)
+	goblin.position = OPEN + Vector2(40, 0)
+	await _ticks(2)
+	goblin.drag(Vector2(-60, 0))
+	_check(goblin.position.x > OPEN.x + 20.0, "an enemy cannot pass through the shield, got to %.1f" % (goblin.position.x - OPEN.x))
+	goblin.free()
+
+	EmberShot.spawn(_main, OPEN + Vector2(60, 5), Vector2(-110, 0), 12, 4.0, Color.RED)
+	await create_timer(0.8).timeout
+	_check(shield.durability == 20 and player.health == 100, "the shield stops a shot from the front")
+	EmberShot.spawn(_main, OPEN + Vector2(-60, 0), Vector2(110, 0), 12, 4.0, Color.RED)
+	await create_timer(0.8).timeout
+	_check(shield.durability == 20 and player.health == 88, "it does not stop a shot from behind")
+	await create_timer(0.5).timeout
+	var behind := _main.spawn_enemy("goblin", OPEN + Vector2(-18, 0))
+	behind._enter(Enemy.State.TELEGRAPH, 0.1)
+	behind.facing = Vector2.RIGHT
+	await create_timer(0.2).timeout
+	_check(player.health == 80, "nor a strike from behind")
+	behind.free()
+
+	await _fresh()
+	await _raise_shield()
+	var target := _dummy("goblin", Vector2(34, 0))
+	await _press("attack")
+	await _until_free()
+	_check(target.health == 20, "the player's own attack passes the shield")
+	await _press("dodge")
+	await _until_free()
+	_check(_main.player.position.x > OPEN.x + 35.0, "the player walks through the shield")
+
+
+func _check_shield_lifetime() -> void:
+	await _fresh()
+	var shield := _main.shield
+	await _raise_shield()
+	await _press("shield")
+	_check(_main.player.state == Player.State.FREE, "there is only one shield")
+	await create_timer(3.6).timeout
+	_check(shield.is_standing(), "the shield stands for 4 seconds")
+	await create_timer(0.5).timeout
+	_check(not shield.is_standing() and not shield.can_raise(), "then it falls and recharges")
+	await create_timer(2.6).timeout
+	_check(not shield.can_raise(), "it recharges for 3 seconds")
+	await create_timer(0.5).timeout
+	_check(shield.can_raise(), "and is ready again")
+	await _raise_shield()
+	shield.absorb(20)
+	_check(shield.is_standing(), "20 of 40 durability leave it standing")
+	shield.absorb(20)
+	_check(not shield.is_standing(), "40 damage break it")
+	await _ticks(2)
+	var walker := _main.spawn_enemy("goblin", OPEN + Vector2(40, 0))
+	walker._enter(Enemy.State.CHASE, 0.0)
+	await create_timer(0.45).timeout
+	_check(walker.position.x < OPEN.x + 22.0, "a broken shield blocks nobody")
+
+
+func _check_retribution() -> void:
+	await _fresh()
+	var player := _main.player
+	var soldier := _dummy("soldier", Vector2(34, 0))
+	soldier._enter(Enemy.State.TELEGRAPH, 9.0)
+	await _raise_shield()
+	var heat_before := _main.heat.value
+	_main.shield.absorb(5)
+	await _press("attack")
+	await _until_free()
+	_check(soldier.armor == 0, "a retribution does 40, three times that to armor")
+	_check(soldier.state == Enemy.State.STAGGER, "it breaks even a soldier's telegraph")
+	_check(_main.heat.value == heat_before, "it gives no heat")
+	await _press("attack")
+	await _until_free()
+	_check(soldier.health == 30, "the attack after it is an ordinary one")
+	_main.shield.absorb(5)
+	await create_timer(0.85).timeout
+	_check(player.retribution_fraction() == 0.0, "the chance lasts 0.8 seconds")
+	await _press("attack")
+	await _until_free()
+	_check(soldier.health == 20, "after that the attack is an ordinary one")
+
+
+func _check_ember() -> void:
+	await _fresh()
+	var player := _main.player
+	var ember := _dummy("ember", Vector2(30, 0))
+	await _press("attack")
+	await _until_free()
+	_check(ember.health == 40 and _main.heat.value == 15, "hitting an ember gives 10 more heat, got %d" % _main.heat.value)
+	ember.free()
+	ember = _main.spawn_enemy("ember", OPEN + Vector2(0, -60))
+	for i in 240:
+		await physics_frame
+		if player.health < 100:
+			break
+	_check(player.health == 88, "an ember's shot takes 12")
+	await create_timer(0.6).timeout
+	_check(ember.position.distance_to(player.position) > 60.0, "it backs off between shots")
+	ember.free()
+	player._invulnerable = 0.3
+	var health := player.health
+	EmberShot.spawn(_main, player.position + Vector2(10, 0), Vector2(-110, 0), 12, 4.0, Color.RED)
+	await create_timer(0.25).timeout
+	_check(player.health == health, "a dodging player lets a shot pass")
+
+
+func _area(points: PackedVector2Array) -> float:
+	var twice := 0.0
+	for i in points.size():
+		twice += points[i].cross(points[(i + 1) % points.size()])
+	return absf(twice) / 2.0
+
+
+func _check_icons() -> void:
+	_check(is_equal_approx(_area(SkillIcon.wedge(16.0, 0.75)), 192.0), "three quarters of a wait cover three quarters of the icon")
+	_check(is_equal_approx(_area(SkillIcon.wedge(16.0, 0.25)), 64.0), "a quarter covers a quarter")
+	for point in SkillIcon.wedge(16.0, 0.5):
+		_check(point.x <= 8.001, "the right half is uncovered first, so the cover shrinks clockwise")
+	var icon := SkillIcon.new()
+	icon.show_state(false, 0.2, 0.0)
+	_check(not icon.is_flashing(), "a recharging icon does not blink")
+	icon.show_state(true, 0.0, 0.0)
+	_check(icon.is_flashing(), "it blinks when the skill is back")
+	icon._process(0.5)
+	icon.show_state(true, 0.0, 0.0)
+	_check(not icon.is_flashing(), "and only then")
+	icon.free()
+
+
+## The real keys, through the input map: Z attacks, X dodges, C throws, V raises the shield, Space purges.
 func _check_keys() -> void:
 	await _fresh()
 	_main.heat.value = 50
 	_dummy("soldier", Vector2(60, 0))
-	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.State.THROW], [KEY_SPACE, Player.State.PURGE]]:
+	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.State.THROW], [KEY_V, Player.State.RAISE], [KEY_SPACE, Player.State.PURGE]]:
 		await _until_free()
 		await _ticks(2)
 		for pressed: bool in [true, false]:
@@ -447,7 +601,7 @@ func _check_waves_and_restart() -> void:
 	for enemy in _main.living_enemies():
 		enemy.take_shared(100)
 	await create_timer(1.8).timeout
-	_check(_types() == ["goblin", "goblin", "soldier", "soldier"], "the third wave has two goblins and two soldiers")
+	_check(_types() == ["ember", "goblin", "goblin", "soldier"], "the third wave has two goblins, a soldier and an ember")
 	_check(not _main.has_ended(), "the fight goes on until the last wave falls")
 	for enemy in _main.living_enemies():
 		enemy.take_shared(100)

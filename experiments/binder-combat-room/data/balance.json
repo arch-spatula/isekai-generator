@@ -30,9 +30,13 @@
     "dragSpeed": 240,
     "pillarTime": 4
   },
+  "shield": { "distance": 14, "width": 28, "windup": 0.1, "durability": 40, "time": 4, "cooldown": 3 },
+  "retribution": { "window": 0.8, "range": 46, "arcDegrees": 60, "damage": 40, "armorScale": 3, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3 },
   "heat": {
     "perSwing": 5,
     "perChain": 6,
+    "perShield": 5,
+    "perEmberHit": 10,
     "scorchAt": 60,
     "scorchDamage": 1.3,
     "burnPerSecond": 5,
@@ -50,13 +54,17 @@
     "soldier": {
       "heavy": true, "radius": 8, "health": 40, "armor": 100, "moveSpeed": 26,
       "attackRange": 28, "attackDegrees": 140, "damage": 20, "telegraph": 0.7, "recovery": 0.8, "color": "#b4574a"
+    },
+    "ember": {
+      "heavy": false, "radius": 5, "health": 50, "armor": 0, "moveSpeed": 34, "keepDistance": 90,
+      "attackRange": 108, "shotSpeed": 110, "shotRadius": 4, "damage": 12, "telegraph": 0.7, "recovery": 0.9, "color": "#d9682b"
     }
   },
   "interruptStagger": 0.3,
   "waves": [
     ["goblin", "goblin", "goblin", "goblin"],
     ["goblin", "goblin", "goblin", "soldier"],
-    ["goblin", "goblin", "soldier", "soldier"]
+    ["goblin", "goblin", "soldier", "ember"]
   ],
   "waveDelay": 1.5,
   "spawnDistance": 80,
@@ -72,6 +80,8 @@
     "scorch": "#ff5a36",
     "rampage": "#ffffff",
     "purge": "#bfe6ee",
+    "shield": "#b98a5a",
+    "retribution": "#ffe27a",
     "ui": "#f2e9d8"
   }
 }
