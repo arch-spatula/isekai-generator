@@ -2,8 +2,9 @@
 
 > 상태: 제안 — 9절 결정 확정(2026-11-17), 구현 전
 > 작성일: 2026-11-17
+> 주의: `fingerprint`와 5절의 전투 축은 지금은 쓰지 않는 이전 GDD 흐름의 값이다. 현재 `/write-gdd`가 쓰는 GDD에는 없다.
 > 관련: [Godot과 PixelFX를 이용한 게임 제작 경로 평가](../ADR/2026-11-11-godot-pixelfx-evaluation.md),
-> [Godot 게임 제작용 에이전트 도구 생태계 도입](../ADR/2026-11-17-godot-agent-tooling-ecosystem.md)
+> [Godot 채택](../ADR/2026-12-03-adopt-godot.md)
 
 ## 1. 문제와 목표
 
@@ -36,7 +37,7 @@
 ### 2.2 제외
 
 - 세계 구조(층, 승강기, 지역 이동), 정착지, 대화, 성장과 보스 — 전투 방 검증 이후의 범위
-- 효과음 — [효과음 도구 후보 ADR](../ADR/2026-11-17-game-sound-effect-tool-candidates.md)의 선택 이후
+- 효과음 — 효과음 도구를 정한 이후(#38)
 - 캐릭터·타일 픽셀아트 — 제작 도구 결정 전까지 팔레트 색의 단순 도형을 자리표시자로 쓴다
 - 생성 파이프라인(GDD 생성 이후 단계)과의 자동 연결 — 9절 D4에 따라 템플릿 검증 이후
 - LÖVE2D 비교 프로토타입 — 평가 ADR이 요구하지만 별도 명세로 다룬다
@@ -114,7 +115,7 @@
 3. **가져오기** — `godot --headless --path <출력> --import`가 종료 코드 0으로 끝난다.
    엔진 참조 문서에 Windows 4.7.1·4.7.2의 첫 가져오기 크래시 기록이 있으므로, Linux에서 재현
    여부를 기록하고 재시도 정책을 숨기지 않는다.
-4. **파싱 검사** — `.claude/vendor/claude-code-game-studios/scripts/godot-parse-check.gd`를
+4. **파싱 검사** — [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios)의 `godot-parse-check.gd`(커밋 `abc0de7`, MIT)를
    템플릿에 복사해 모든 `.gd`를 검사한다. `--check-only`는 오토로드를 모르므로 쓰지 않는다.
 5. **스모크 실행** — headless 테스트 러너가 슬롯 데이터를 읽어 방을 만들고, 적 3개체·형태 수·
    전환 가능 여부가 입력과 같은지 확인한 뒤 실패 시 0이 아닌 코드로 끝난다.
