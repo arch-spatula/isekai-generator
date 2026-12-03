@@ -17,7 +17,7 @@ Task: Imagine this person was reborn in a fantasy isekai world. Design a 2D indi
 Write it in natural, plain Korean that a game player would immediately understand. Use ordinary genre defaults wherever the life gives no particular reason to do otherwise (common place names like 상업도시, common enemies like 산적, common activities like 호위). Personalize only where the life actually gives material.
 
 Make sure the design covers these things somewhere, in whatever form fits:
-- the protagonist's class/job and side jobs, and their element/attribute (use the energy facts together with their work)
+- the protagonist's class/job and side jobs, and their element/attribute (drawn from the energy facts and from what their talents would become as powers in that world)
 - the world's regions and the chapters of the life (where each life stage happens)
 - combat and what a run is, a few repeated activities (content modes), and growth between runs
 - companions: who, when they join, how they part
