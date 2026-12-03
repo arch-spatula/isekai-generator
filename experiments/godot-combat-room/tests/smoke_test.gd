@@ -64,10 +64,11 @@ func _check_block(main: CombatRoom) -> void:
 	for enemy in main.enemies:
 		if enemy.type != "shielder":
 			continue
-		enemy.facing = Vector2.LEFT
-		enemy._enter(Enemy.State.RECOVER, 1.0)
-		var before := enemy.health
 		var start := enemy.global_position
+		main.player.global_position = start + Vector2.LEFT * 20.0
+		enemy.facing = Vector2.LEFT
+		enemy._enter(Enemy.State.TELEGRAPH, 1.0)
+		var before := enemy.health
 		enemy.set_physics_process(true)
 		_check(not enemy.take_hit(1, start + Vector2.LEFT * 20.0), "a shielder blocks a hit from the front")
 		await create_timer(0.2).timeout
@@ -79,6 +80,8 @@ func _check_block(main: CombatRoom) -> void:
 		var landed := start.x - enemy.global_position.x
 		enemy.set_physics_process(false)
 		_check(blocked > 0.0 and blocked < landed, "a blocked hit pushes less than a landed one")
+		enemy._enter(Enemy.State.RECOVER, 1.0)
+		_check(enemy.take_hit(1, enemy.global_position + Vector2.LEFT * 20.0), "a shielder is open from the front after its bash")
 
 
 ## A thrust draws a `range` by `width` strip. An enemy square that overlaps it is hit; one just outside is not.

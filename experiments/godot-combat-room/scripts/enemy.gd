@@ -1,7 +1,8 @@
 class_name Enemy
 extends CharacterBody2D
 ## One regular enemy. Every type telegraphs with an outline before it acts.
-## charger: dashes at the player. shielder: blocks hits from the front and bashes up close.
+## charger: dashes at the player. shielder: blocks hits from the front and bashes up close,
+## then lowers its shield until it has recovered.
 ## ranged: keeps its distance and throws a shot.
 
 const RADIUS := 6.0
@@ -67,13 +68,18 @@ func is_alive() -> bool:
 	return state != State.DEAD
 
 
-## Returns whether the hit landed. A shielder blocks hits coming from in front of it and is only nudged back.
+## Whether the shield is up. It drops from the bash until the recovery ends.
+func is_guarding() -> bool:
+	return type == "shielder" and state in [State.CHASE, State.TELEGRAPH]
+
+
+## Returns whether the hit landed. A guarding shielder blocks hits coming from in front of it and is only nudged back.
 func take_hit(amount: int, from: Vector2) -> bool:
 	if not is_alive():
 		return false
 	var away := (global_position - from).normalized()
 	_knockback_left = KNOCKBACK_TIME
-	if type == "shielder" and facing.dot(-away) > SHIELD_FRONT:
+	if is_guarding() and facing.dot(-away) > SHIELD_FRONT:
 		_knockback = away * BLOCKED_KNOCKBACK_SPEED
 		return false
 	_knockback = away * KNOCKBACK_SPEED
@@ -171,6 +177,6 @@ func _draw() -> void:
 	draw_rect(Rect2(bar.position, Vector2(BAR_SIZE.x * health / max_health, BAR_SIZE.y)), _bar_color)
 	if state == State.TELEGRAPH:
 		draw_rect(Rect2(-size / 2.0 - Vector2.ONE * 2.0, size + Vector2.ONE * 4.0), _telegraph_color, false, 1.0)
-	if type == "shielder":
+	if is_guarding():
 		var front := facing * (RADIUS + 2.0)
 		draw_line(front + facing.orthogonal() * RADIUS, front - facing.orthogonal() * RADIUS, _telegraph_color, 2.0)

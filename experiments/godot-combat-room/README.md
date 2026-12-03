@@ -44,7 +44,7 @@ godot --path .                                           # 직접 플레이
 | `forms[].effect` | `projectile`만 사용. `assets/effects/` 아래 PixelFX 효과 ID |
 | `formSwitch.duration`, `sideStep` | 전환에 걸리는 시간, 그동안의 측면 이동 거리(0이면 없음) |
 | `formSwitch.earlyWindow`, `focusBreakDelay` | 직전 전환 후 이 시간 안에 다시 전환하면 집중이 깨지고, 그 시간만큼 공격·회피가 막힌다 |
-| `enemies[]` | 정확히 3개. `type`은 `charger`, `shielder`(정면 피해 막음), `ranged` |
+| `enemies[]` | 정확히 3개. `type`은 `charger`, `shielder`(정면 피해 막음, 공격한 뒤 회복하는 동안은 방패를 내림), `ranged` |
 | `palette` | 자리표시자 도형과 타일 색 |
 | `labels` | 화면에 표시할 형태 이름 |
 
