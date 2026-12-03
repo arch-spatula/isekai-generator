@@ -7,7 +7,7 @@
 
 ## 배경
 
-[공통 게임 화면·아트 계약](../spec/game-presentation-contract.md)은 공격 준비, 유효 범위와
+[공통 게임 화면·아트 계약](../legacy/spec/game-presentation-contract.md)은 공격 준비, 유효 범위와
 명중 결과를 동작·형태·색 대비와 함께 **소리**로 구별하도록 요구한다. 생성된 개인화 기획서도
 명중의 짧은 금속음, 회피 성공의 발소리처럼 전투 피드백을 소리로 정의한다.
 
@@ -15,11 +15,12 @@
 [Pixelbolt](2026-11-09-pixelbolt-vfx-plan.md), [PixelFX](2026-11-11-godot-pixelfx-evaluation.md)는
 모두 제작 원본을 코드나 데이터로 관리하고, 고정 버전 도구로 재생성하는 방향을 택했다.
 반면 효과음에는 제작 도구도 결정도 없고, 개발 셸에는 오디오 생성·변환 도구가 하나도 없다.
-[Godot 에이전트 도구 도입](2026-11-17-godot-agent-tooling-ecosystem.md)의 `audio-design` 스킬은
-버스 구성과 믹싱 기법을 다루며 소리를 만드는 도구를 제공하지 않는다.
 
 이 문서는 도구를 고르지 않는다. 나중에 고를 수 있도록 후보와 판단 기준, 비교 실험의 범위를
 기록한다.
+
+> 2026-12-03: 생성 게임의 엔진이 [Godot으로 정해졌다](2026-12-03-adopt-godot.md). 아래에서 LÖVE2D와 함께 쓰는 것을
+> 조건으로 든 부분(기준 6, 후보 E)은 도구를 고를 때 다시 본다.
 
 ## 판단 기준
 
@@ -113,11 +114,11 @@
 
 ## 근거
 
-- [공통 게임 화면·아트 계약](../spec/game-presentation-contract.md)
+- [공통 게임 화면·아트 계약](../legacy/spec/game-presentation-contract.md)
 - [LibreSprite를 게임 이미지 생성 도구로 활용](2026-11-09-libresprite-image-generation.md)
 - [Pixelbolt를 활용한 코드 기반 이펙트 제작 계획](2026-11-09-pixelbolt-vfx-plan.md)
 - [Godot과 PixelFX를 이용한 게임 제작 경로 평가](2026-11-11-godot-pixelfx-evaluation.md)
-- [Godot 게임 제작용 에이전트 도구 생태계 도입](2026-11-17-godot-agent-tooling-ecosystem.md)
+- [생성 게임의 엔진으로 Godot을 쓴다](2026-12-03-adopt-godot.md)
 - [jsfxr](https://github.com/chr15m/jsfxr)
 - [ZzFX](https://github.com/KilledByAPixel/ZzFX)
 - [rfxgen](https://github.com/raysan5/rfxgen)
