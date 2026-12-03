@@ -53,13 +53,13 @@ func purge() -> int:
 
 
 func _physics_process(delta: float) -> void:
-	if is_rampaging() and _main.player.is_alive():
+	if is_rampaging() and _main.binder.is_alive():
 		rampage_left -= delta
 		if rampage_left <= 0.0:
 			rampage_left = 0.0
 			value = 0
 			scars = mini(scars + 1, int(_data.maxScars))
-			_main.player.limit_health(1.0 - float(_data.scarHealth) * scars)
+			_main.binder.limit_health(1.0 - float(_data.scarHealth) * scars)
 	if is_scorching():
 		for enemy in _main.chain.chained_enemies():
 			enemy.burn(float(_data.burnPerSecond) * delta)

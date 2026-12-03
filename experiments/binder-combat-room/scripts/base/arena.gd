@@ -1,6 +1,7 @@
-class_name CombatRoom
+class_name Arena
 extends Node2D
-## Builds the room from data/balance.json, sends the waves, and decides when the fight has ended.
+## One room of fighting: builds it from data/balance.json, sends the waves, gives hit feedback, and
+## decides when the fight has ended. A game extends this and overrides the functions marked "Game:".
 
 enum Result { FIGHTING, CLEAR, DOWN }
 
@@ -14,10 +15,7 @@ const SPAWN_GAP := 24.0
 
 var balance: Dictionary
 var room: Room
-var player: Player
-var chain: Chain
-var heat: Heat
-var shield: EarthShield
+var player: ArenaPlayer
 var effects: Node2D
 var wave: int = 0
 var result: Result = Result.FIGHTING
@@ -32,32 +30,25 @@ func _ready() -> void:
 	# A restart can come while the last fight was paused or in a hit stop.
 	Engine.time_scale = 1.0
 	get_tree().paused = false
-	InputSetup.register()
+	InputSetup.register(_skill_keys(), _skill_buttons())
 	balance = Balance.load_balance()
 	RenderingServer.set_default_clear_color(Color(balance.palette.wall))
 	room = Room.new()
-	room.build(balance.palette)
+	room.build(_layout(), balance.palette)
 	add_child(room)
-	shield = EarthShield.new()
-	shield.setup(self, balance)
-	add_child(shield)
+	_build_under_fighters()
 	_enemies = Node2D.new()
 	add_child(_enemies)
-	player = Player.new()
+	player = _make_player()
 	player.setup(self, balance)
 	player.position = room.player_start()
 	add_child(player)
-	chain = Chain.new()
-	chain.setup(self, balance)
-	add_child(chain)
-	heat = Heat.new()
-	heat.setup(self, balance)
-	add_child(heat)
+	_build_over_fighters()
 	effects = Node2D.new()
 	add_child(effects)
 	var ui := CanvasLayer.new()
 	add_child(ui)
-	var hud := Hud.new()
+	var hud := _make_hud()
 	hud.setup(self, balance.palette)
 	ui.add_child(hud)
 	var pause := PauseMenu.new()
@@ -66,27 +57,68 @@ func _ready() -> void:
 	_start_next_wave()
 
 
-func living_enemies() -> Array[Enemy]:
-	var living: Array[Enemy] = []
-	for enemy: Enemy in _enemies.get_children():
+## Game: the room as rows of `#` wall, `o` pillar, `.` floor and one `P` for the player's start.
+func _layout() -> Array[String]:
+	return [
+		"####################",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#.........P........#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"####################",
+	]
+
+
+## Game: keys and gamepad buttons for its own skills, by action name.
+func _skill_keys() -> Dictionary:
+	return {}
+
+
+func _skill_buttons() -> Dictionary:
+	return {}
+
+
+## Game: its own player, enemy and HUD.
+func _make_player() -> ArenaPlayer:
+	return ArenaPlayer.new()
+
+
+func _make_enemy() -> ArenaEnemy:
+	return ArenaEnemy.new()
+
+
+func _make_hud() -> ArenaHud:
+	return ArenaHud.new()
+
+
+## Game: nodes drawn and processed before the fighters, and after them.
+func _build_under_fighters() -> void:
+	pass
+
+
+func _build_over_fighters() -> void:
+	pass
+
+
+func living_enemies() -> Array[ArenaEnemy]:
+	var living: Array[ArenaEnemy] = []
+	for enemy: ArenaEnemy in _enemies.get_children():
 		if enemy.is_alive():
 			living.append(enemy)
 	return living
 
 
-func spawn_enemy(type: String, at: Vector2) -> Enemy:
-	var enemy := Enemy.new()
+func spawn_enemy(type: String, at: Vector2) -> ArenaEnemy:
+	var enemy := _make_enemy()
 	enemy.setup(self, type, balance)
 	enemy.position = at
 	_enemies.add_child(enemy)
 	return enemy
-
-
-## `calm` while the heat is low, then the scorch color, then blinking white in a rampage.
-func heat_color(calm: Color) -> Color:
-	if heat.is_rampaging():
-		return Color(balance.palette.rampage if fmod(heat.rampage_left, 0.2) > 0.1 else balance.palette.scorch)
-	return Color(balance.palette.scorch) if heat.is_scorching() else calm
 
 
 func has_ended() -> bool:

@@ -4,11 +4,11 @@ extends Control
 
 const FONT_SIZE := 8
 
-var _main: CombatRoom
+var _main: Arena
 var _color: Color
 
 
-func setup(main: CombatRoom, color: Color) -> void:
+func setup(main: Arena, color: Color) -> void:
 	_main = main
 	_color = color
 	process_mode = Node.PROCESS_MODE_ALWAYS

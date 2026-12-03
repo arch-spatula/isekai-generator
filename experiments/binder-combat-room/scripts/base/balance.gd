@@ -1,6 +1,6 @@
 class_name Balance
 extends RefCounted
-## Reads data/balance.json, the only place for the numbers in docs/spec/binder-combat-room.md.
+## Reads data/balance.json, the only place for a game's numbers.
 
 const PATH := "res://data/balance.json"
 

@@ -1,0 +1,31 @@
+{
+  "player": {
+    "maxHealth": 100,
+    "moveSpeed": 72,
+    "hurtInvulnerable": 0.5,
+    "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18, "cooldown": 0.5 }
+  },
+  "combo": [
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
+    { "range": 46, "arcDegrees": 60, "damage": 15, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3 }
+  ],
+  "enemies": {
+    "walker": {
+      "radius": 5, "health": 30, "moveSpeed": 48, "attackRange": 20, "attackDegrees": 90,
+      "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650"
+    }
+  },
+  "interruptStagger": 0.3,
+  "waves": [["walker", "walker"], ["walker", "walker", "walker"]],
+  "waveDelay": 1.5,
+  "spawnDistance": 80,
+  "palette": {
+    "floor": "#2b3a3f",
+    "wall": "#14202a",
+    "pillar": "#6d7480",
+    "player": "#e8c170",
+    "telegraph": "#ffffff",
+    "ui": "#f2e9d8"
+  }
+}

@@ -1,32 +1,22 @@
 class_name Room
 extends TileMapLayer
-## The fixed combat room. `#` is a wall, `o` a pillar, `P` the player's start.
+## A room built from rows of text. `#` is a wall, `o` a pillar, `P` the player's start.
 
 const TILE := 16
 const FLOOR := Vector2i(0, 0)
 const WALL := Vector2i(1, 0)
 const PILLAR := Vector2i(2, 0)
-const LAYOUT: Array[String] = [
-	"####################",
-	"#..................#",
-	"#..................#",
-	"#....o........o....#",
-	"#..................#",
-	"#.........P........#",
-	"#..................#",
-	"#....o........o....#",
-	"#..................#",
-	"#..................#",
-	"####################",
-]
 
 var pillars: Array[Pillar] = []
 
+var _layout: Array[String] = []
 
-func build(palette: Dictionary) -> void:
+
+func build(layout: Array[String], palette: Dictionary) -> void:
+	_layout = layout
 	tile_set = _make_tile_set([Color(palette.floor), Color(palette.wall), Color(palette.pillar)])
-	for y in LAYOUT.size():
-		var row := LAYOUT[y]
+	for y in _layout.size():
+		var row := _layout[y]
 		for x in row.length():
 			var cell := Vector2i(x, y)
 			match row[x]:
@@ -43,8 +33,8 @@ func build(palette: Dictionary) -> void:
 
 
 func player_start() -> Vector2:
-	for y in LAYOUT.size():
-		var x := LAYOUT[y].find("P")
+	for y in _layout.size():
+		var x := _layout[y].find("P")
 		if x >= 0:
 			return map_to_local(Vector2i(x, y))
 	assert(false, "room layout has no P")

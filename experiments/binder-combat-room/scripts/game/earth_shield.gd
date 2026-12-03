@@ -70,7 +70,7 @@ func crossing(from: Vector2, to: Vector2) -> Variant:
 func absorb(damage: int) -> void:
 	durability = maxi(durability - damage, 0)
 	_pulse = PULSE_TIME
-	_main.player.ready_retribution()
+	_main.binder.ready_retribution()
 	if durability == 0:
 		_fall()
 	queue_redraw()

@@ -46,6 +46,28 @@ godot --path .                                           # 직접 플레이
 
 수치는 모두 `data/balance.json`에 있다. 고치고 다시 실행하면 반영된다.
 
+## 구성
+
+| 폴더 | 내용 |
+| --- | --- |
+| `scripts/base/` | 다른 게임이 복사해 쓸 토대. `scripts/game/`의 것을 부르지 않는다 |
+| `scripts/game/` | 결속술사만의 것: 사슬, 업화, 방패, 정화, 갑옷, 잿불 마물 |
+| `starter/` | 토대만 담은 새 프로젝트를 만드는 스크립트와 최소 데이터 |
+
+### 토대로 새 게임 시작하기
+
+```bash
+starter/new_game.sh <새 폴더>
+cd <새 폴더>
+godot --headless --path . --import
+godot --headless --path . -s res://tests/smoke_test.gd
+godot --path .
+```
+
+이동, 3연타, 회피만 있는 작은 싸움이 바로 실행된다. 그다음 `data/balance.json`을 바꾸고, `Arena`, `ArenaPlayer`, `ArenaEnemy`, `ArenaHud`를
+잇는 클래스를 `scripts/game/`에 만든다. 바꿀 수 있는 함수에는 `Game:`이라고 적혀 있다. 이 폴더의 `scripts/game/`이 예시다.
+토대를 고쳤으면 이 방법으로 새 프로젝트를 만들어 테스트한다.
+
 ## 출처
 
 - `assets/effects/impacts/hit-spark`는 PixelFX 커밋 `5294518ce7c72e48b6100a744596e0acf57f2826`에서 렌더했다. 라이선스는 `assets/effects/PIXELFX-LICENSE`(MIT)와 `PIXELFX-NOTICE.md`에 있다.

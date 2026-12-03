@@ -303,7 +303,7 @@ func _check_chain_button() -> void:
 	player.facing = Vector2.UP
 	await _ticks(2)
 	await _press("chain")
-	_check(player.state == Player.State.MISS, "without any target the chain misses")
+	_check(player.state == Player.Skill.MISS, "without any target the chain misses")
 
 
 func _check_dodge_wait() -> void:
@@ -397,7 +397,7 @@ func _check_purge() -> void:
 		_main.player.health = 50
 		_main.heat.value = sample[0]
 		await _press("purge")
-		_check(_main.player.state == Player.State.PURGE, "a purge starts at %d" % sample[0])
+		_check(_main.player.state == Player.Skill.PURGE, "a purge starts at %d" % sample[0])
 		await _until_free()
 		_check(_main.player.health == 50 + int(sample[1]) and _main.heat.value == 0, "purging %d heals %d" % sample)
 	await _fresh()
@@ -411,7 +411,7 @@ func _check_purge() -> void:
 	var far := _dummy("goblin", Vector2(0, 60))
 	await _press("purge")
 	await _press("dodge")
-	_check(_main.player.state == Player.State.PURGE, "a dodge does not cancel a purge")
+	_check(_main.player.state == Player.Skill.PURGE, "a dodge does not cancel a purge")
 	await create_timer(0.55).timeout
 	_check(goblin.health == 20 and goblin.state == Enemy.State.STAGGER, "a purge hits for 10 and breaks a telegraph")
 	_check(absf(goblin.position.y - (OPEN.y - 70.0)) < 4.0, "a purge pushes 40 away, moved to %.1f" % (goblin.position.y - OPEN.y))
@@ -572,7 +572,7 @@ func _check_keys() -> void:
 	await _fresh()
 	_main.heat.value = 50
 	_dummy("soldier", Vector2(60, 0))
-	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.State.THROW], [KEY_V, Player.State.RAISE], [KEY_SPACE, Player.State.PURGE]]:
+	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.Skill.THROW], [KEY_V, Player.Skill.RAISE], [KEY_SPACE, Player.Skill.PURGE]]:
 		await _until_free()
 		await _ticks(2)
 		for pressed: bool in [true, false]:

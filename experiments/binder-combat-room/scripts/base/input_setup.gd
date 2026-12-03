@@ -1,7 +1,7 @@
 class_name InputSetup
 extends RefCounted
 ## Registers the input actions at startup, so project.godot carries no serialized events.
-## Arrow keys leave the left hand on Z X C V and Space; WASD leaves the right hand on J K L U I.
+## Moving, attacking, dodging, pausing and restarting are the same in every game; skills are passed in.
 
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
@@ -10,9 +10,6 @@ const KEYS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_J, KEY_Z],
 	"dodge": [KEY_K, KEY_X],
-	"chain": [KEY_L, KEY_C],
-	"shield": [KEY_U, KEY_V],
-	"purge": [KEY_I, KEY_SPACE],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_R],
 }
@@ -24,9 +21,6 @@ const PAD_BUTTONS := {
 	"move_right": JOY_BUTTON_DPAD_RIGHT,
 	"attack": JOY_BUTTON_X,
 	"dodge": JOY_BUTTON_A,
-	"chain": JOY_BUTTON_Y,
-	"shield": JOY_BUTTON_B,
-	"purge": JOY_BUTTON_RIGHT_SHOULDER,
 	"pause": JOY_BUTTON_START,
 	"restart": JOY_BUTTON_BACK,
 }
@@ -39,18 +33,20 @@ const PAD_AXES := {
 }
 
 
-static func register() -> void:
-	for action: String in KEYS:
+static func register(skill_keys: Dictionary, skill_buttons: Dictionary) -> void:
+	var keys := KEYS.merged(skill_keys)
+	var buttons := PAD_BUTTONS.merged(skill_buttons)
+	for action: String in keys:
 		if InputMap.has_action(action):
 			InputMap.action_erase_events(action)
 		else:
 			InputMap.add_action(action)
-		for keycode: int in KEYS[action]:
+		for keycode: int in keys[action]:
 			var key := InputEventKey.new()
 			key.physical_keycode = keycode as Key
 			InputMap.action_add_event(action, key)
 		var button := InputEventJoypadButton.new()
-		button.button_index = PAD_BUTTONS[action] as JoyButton
+		button.button_index = buttons[action] as JoyButton
 		InputMap.action_add_event(action, button)
 		if PAD_AXES.has(action):
 			var motion := InputEventJoypadMotion.new()

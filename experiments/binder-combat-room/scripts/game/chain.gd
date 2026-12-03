@@ -50,7 +50,7 @@ func next_act() -> Act:
 func press() -> void:
 	_prune()
 	aim = _find_aim()
-	var player := _main.player
+	var player := _main.binder
 	match next_act():
 		Act.HOOK, Act.BIND:
 			_thrown_at = aim
@@ -164,11 +164,11 @@ func _is_heavy(target: Node2D) -> bool:
 
 
 func _within_hold(target: Node2D) -> bool:
-	return target.global_position.distance_to(_main.player.global_position) <= float(_data.holdRange)
+	return target.global_position.distance_to(_main.binder.global_position) <= float(_data.holdRange)
 
 
 func _pull_point() -> Vector2:
-	var player := _main.player
+	var player := _main.binder
 	var point := player.global_position + player.facing * float(_data.pullDistance)
 	if _main.room.is_wall(point):
 		point = player.global_position + (held.global_position - player.global_position).normalized() * float(_data.pullDistance)
@@ -202,7 +202,7 @@ func _excess() -> float:
 
 
 func _find_aim() -> Node2D:
-	var player := _main.player
+	var player := _main.binder
 	if not player.is_alive():
 		return null
 	var candidates: Array[Node2D] = []
@@ -224,7 +224,7 @@ func _find_aim() -> Node2D:
 
 
 func _is_clear(target: Node2D) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(_main.player.global_position, target.global_position, 1)
+	var query := PhysicsRayQueryParameters2D.create(_main.binder.global_position, target.global_position, 1)
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return true
@@ -232,7 +232,7 @@ func _is_clear(target: Node2D) -> bool:
 
 
 func _draw() -> void:
-	var player := _main.player
+	var player := _main.binder
 	var iron := _main.heat_color(Color(_palette.chain))
 	if bond_a != null and _is_lit(_bond_left):
 		_draw_links(bond_a.global_position, bond_b.global_position, Color.WHITE if _pulse > 0.0 else _main.heat_color(Color(_palette.bond)))
@@ -240,7 +240,7 @@ func _draw() -> void:
 		_draw_links(player.global_position, held.global_position, iron)
 	if _thrown_at != null:
 		_draw_links(player.global_position, _thrown_at.global_position, Color(iron, 0.6))
-	elif player.state == Player.State.MISS:
+	elif player.state == Player.Skill.MISS:
 		_draw_links(player.global_position, player.global_position + player.facing * float(_data.throwRange) * 0.6, Color(iron, 0.4))
 	if aim != null:
 		var mark := Color(_palette.ui) if held == null else Color(_palette.bond)
