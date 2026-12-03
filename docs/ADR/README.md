@@ -8,7 +8,7 @@
 
 - [개인화 이세계 Action RPG 생성 프롬프트 설계](2026-09-24-personalized-action-rpg-concept-prompt.md)
 - [게임 개발 결과물의 아티팩트 정의](2026-11-02-game-development-artifacts.md)
-- [Orrery 계산 엔진의 단계적 Lua 포팅](2026-11-02-orrery-core-lua-port.md)
+- [Orrery 계산 엔진의 단계적 Lua 포팅](2026-11-02-orrery-core-lua-port.md) — 2026-12-03 Godot 채택으로 대체
 - [게임 핵심 서사의 8단계 구조 채택](2026-11-03-eight-stage-story-structure.md)
 - [게임을 개인화된 서사 전달 매체로 정의](2026-11-03-game-as-narrative-medium.md)
 - [개인화 전투 원형을 후보 비교로 선택](2026-11-03-personalized-combat-archetype-selection.md)
@@ -20,7 +20,7 @@
 - [책임별 게시 폴더를 포함한 생성 기준선 0.5 채택](2026-11-15-adopt-artifact-series-0.5.md)
 - [Pixelbolt를 활용한 코드 기반 이펙트 제작 계획](2026-11-09-pixelbolt-vfx-plan.md)
 - [LibreSprite를 게임 이미지 생성 도구로 활용](2026-11-09-libresprite-image-generation.md)
-- [Godot과 PixelFX를 이용한 게임 제작 경로 평가](2026-11-11-godot-pixelfx-evaluation.md)
+- [Godot과 PixelFX를 이용한 게임 제작 경로 평가](2026-11-11-godot-pixelfx-evaluation.md) — 엔진은 2026-12-03 Godot 채택으로 확정
 - [Claude Code Game Studios의 게임 제작 워크플로 선택적 활용 검토](2026-11-10-claude-code-game-studios-evaluation.md)
 - [인물과 주변 환경의 해석을 구분해 세계관과 스토리 설정에 활용](2026-11-10-person-environment-world-story.md)
 - [SQLite와 목적별 CLI를 통한 에이전트 상태 관리 평가](2026-11-12-sqlite-agent-state-evaluation.md) — 2026-11-21 파일 기반 진행 상태 결정으로 대체
@@ -49,4 +49,5 @@
 - [GDD 초안의 이름을 2차 에이전트가 실행마다 뽑은 장르 어휘를 보며 판타지 어휘로 바꾼다](2026-11-28-gdd-namer.md)
 - [GDD의 전제를 일생이 아니라 그 능력·상처·인연을 가진 사람의 모험으로 둔다](2026-12-03-adventure-premise.md)
 - [GDD의 전투 속도를 고정하지 않고 클래스를 재능이 그 세계에서 될 힘에서 정한다](2026-12-03-talents-as-powers.md)
+- [생성 게임의 엔진으로 Godot을 쓴다](2026-12-03-adopt-godot.md)
 - [스토리 영감용 해석의 방어 문구를 생성 지시와 사후 편집에서 제거](2026-11-09-interpretation-defensive-wording-editing.md) — 2026-11-09 결정 기록

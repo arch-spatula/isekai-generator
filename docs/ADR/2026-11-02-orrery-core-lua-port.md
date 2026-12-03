@@ -1,6 +1,6 @@
 # ADR: Orrery 계산 엔진의 단계적 Lua 포팅
 
-* **Status:** Accepted
+* **Status:** Superseded by [Godot 채택](2026-12-03-adopt-godot.md)
 * **Date:** 2026-11-02
 * **Decision Owners:** Project Owner
 * **Scope:** 사주팔자·자미두수·네이탈 차트 계산 엔진

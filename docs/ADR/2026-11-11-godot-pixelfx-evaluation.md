@@ -1,6 +1,6 @@
 # ADR: Godot과 PixelFX를 이용한 게임 제작 경로 평가
 
-* **Status:** Proposed — 격리된 프로토타입으로 평가 전
+* **Status:** Proposed — 엔진은 [Godot 채택](2026-12-03-adopt-godot.md)으로 확정(2026-12-03). PixelFX는 평가 전
 * **Date:** 2026-11-11
 * **Decision Owners:** Project Owner
 * **Scope:** 생성 게임의 2D 런타임과 픽셀 VFX 제작·재생 경로
