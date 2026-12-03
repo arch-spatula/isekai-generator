@@ -72,3 +72,9 @@ node tools/render.mjs <id> --sheet --no-actor --seed 1 --out <dir>
 | `projectiles/energy-disc` | `ranged` 적의 투사체 (템플릿 고정) |
 
 라이선스는 `assets/effects/PIXELFX-LICENSE`(MIT)와 `assets/effects/PIXELFX-NOTICE.md`에 있다.
+
+## 파싱 검사기 출처
+
+`tools/godot-parse-check.gd`는 [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios)
+커밋 `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`에서 그대로 복사했다. 라이선스는
+`tools/GODOT-PARSE-CHECK-LICENSE`(MIT)에 있다.
