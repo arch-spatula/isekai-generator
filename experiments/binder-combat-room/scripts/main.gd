@@ -16,6 +16,7 @@ var balance: Dictionary
 var room: Room
 var player: Player
 var chain: Chain
+var heat: Heat
 var effects: Node2D
 var wave: int = 0
 var result: Result = Result.FIGHTING
@@ -45,12 +46,15 @@ func _ready() -> void:
 	chain = Chain.new()
 	chain.setup(self, balance)
 	add_child(chain)
+	heat = Heat.new()
+	heat.setup(self, balance)
+	add_child(heat)
 	effects = Node2D.new()
 	add_child(effects)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	var hud := Hud.new()
-	hud.setup(self, Color(balance.palette.ui))
+	hud.setup(self, balance.palette)
 	ui.add_child(hud)
 	var pause := PauseMenu.new()
 	pause.setup(self, Color(balance.palette.ui))
@@ -72,6 +76,13 @@ func spawn_enemy(type: String, at: Vector2) -> Enemy:
 	enemy.position = at
 	_enemies.add_child(enemy)
 	return enemy
+
+
+## `calm` while the heat is low, then the scorch color, then blinking white in a rampage.
+func heat_color(calm: Color) -> Color:
+	if heat.is_rampaging():
+		return Color(balance.palette.rampage if fmod(heat.rampage_left, 0.2) > 0.1 else balance.palette.scorch)
+	return Color(balance.palette.scorch) if heat.is_scorching() else calm
 
 
 func has_ended() -> bool:

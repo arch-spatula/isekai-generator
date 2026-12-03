@@ -3,7 +3,7 @@
     "maxHealth": 100,
     "moveSpeed": 72,
     "hurtInvulnerable": 0.5,
-    "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18 }
+    "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18, "cooldown": 0.5 }
   },
   "combo": [
     { "range": 36, "arcDegrees": 120, "damage": 10, "armorScale": 1, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
@@ -30,6 +30,18 @@
     "dragSpeed": 240,
     "pillarTime": 4
   },
+  "heat": {
+    "perSwing": 5,
+    "perChain": 6,
+    "scorchAt": 60,
+    "scorchDamage": 1.3,
+    "burnPerSecond": 5,
+    "rampageDamage": 2,
+    "rampageTime": 5,
+    "scarHealth": 0.2,
+    "maxScars": 3,
+    "purge": { "minimum": 20, "windup": 0.35, "recovery": 0.2, "radius": 48, "push": 40, "damage": 10, "heal": 0.1, "scorchHeal": 0.3 }
+  },
   "enemies": {
     "goblin": {
       "heavy": false, "radius": 5, "health": 30, "armor": 0, "moveSpeed": 48,
@@ -43,7 +55,8 @@
   "interruptStagger": 0.3,
   "waves": [
     ["goblin", "goblin", "goblin", "goblin"],
-    ["goblin", "goblin", "goblin", "soldier"]
+    ["goblin", "goblin", "goblin", "soldier"],
+    ["goblin", "goblin", "soldier", "soldier"]
   ],
   "waveDelay": 1.5,
   "spawnDistance": 80,
@@ -56,6 +69,9 @@
     "armor": "#8fb4d8",
     "chain": "#c9ced6",
     "bond": "#ff9d4d",
+    "scorch": "#ff5a36",
+    "rampage": "#ffffff",
+    "purge": "#bfe6ee",
     "ui": "#f2e9d8"
   }
 }

@@ -1,13 +1,13 @@
 class_name Player
 extends CharacterBody2D
-## The player: four-way facing, a three-hit combo, a dodge, and the chain button.
+## The player: four-way facing, a three-hit combo, a dodge, the chain button, and the purge.
 ## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
 
-enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, THROW, MISS, LEAP, DEAD }
+enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, THROW, MISS, LEAP, PURGE, PURGE_RECOVERY, DEAD }
 
 const RADIUS := 5.0
 const BUFFER_TIME := 0.2
-const ACTIONS: Array[String] = ["attack", "dodge", "chain"]
+const ACTIONS: Array[String] = ["attack", "dodge", "chain", "purge"]
 
 var facing: Vector2 = Vector2.RIGHT
 var health: int
@@ -24,6 +24,7 @@ var _queued_attack: bool = false
 var _buffered: String = ""
 var _buffer_left: float = 0.0
 var _invulnerable: float = 0.0
+var _dodge_wait: float = 0.0
 var _step_velocity: Vector2 = Vector2.ZERO
 
 
@@ -64,6 +65,22 @@ func take_hit(amount: int) -> void:
 	queue_redraw()
 
 
+func heal(amount: int) -> void:
+	health = mini(health + amount, max_health)
+
+
+## Scars lower the maximum to a fraction of the starting one.
+func limit_health(fraction: float) -> void:
+	max_health = roundi(float(_data.maxHealth) * fraction)
+	health = mini(health, max_health)
+
+
+## How far the dodge has recharged, from 0 to 1.
+func dodge_fraction() -> float:
+	var dodge: Dictionary = _data.dodge
+	return 1.0 - clampf(_dodge_wait / (float(dodge.duration) + float(dodge.cooldown)), 0.0, 1.0)
+
+
 func enter_throw(duration: float) -> void:
 	_enter(State.THROW, duration)
 
@@ -85,6 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
+	_dodge_wait = maxf(_dodge_wait - delta, 0.0)
 	if not is_alive():
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -110,7 +128,7 @@ func _use_buffer(input: Vector2) -> void:
 		_buffered = ""
 		return
 	var used := true
-	if _buffered == "dodge" and state in [State.FREE, State.WINDUP, State.THROW]:
+	if _buffered == "dodge" and _dodge_wait <= 0.0 and state in [State.FREE, State.WINDUP, State.THROW]:
 		_start_dodge(input)
 	elif _buffered == "attack" and state == State.FREE:
 		_combo_step = 0
@@ -119,6 +137,8 @@ func _use_buffer(input: Vector2) -> void:
 		_queued_attack = true
 	elif _buffered == "chain" and state == State.FREE:
 		_main.chain.press()
+	elif _buffered == "purge" and state == State.FREE and _main.heat.can_purge():
+		_enter(State.PURGE, _main.balance.heat.purge.windup)
 	else:
 		used = false
 	if used:
@@ -132,6 +152,7 @@ func _start_dodge(input: Vector2) -> void:
 	var direction := input.normalized() if input != Vector2.ZERO else facing
 	_step_velocity = direction * float(dodge.distance) / float(dodge.duration)
 	_invulnerable = maxf(_invulnerable, dodge.invulnerable)
+	_dodge_wait = float(dodge.duration) + float(dodge.cooldown)
 	_enter(State.DODGE, dodge.duration)
 
 
@@ -166,6 +187,9 @@ func _advance(delta: float) -> void:
 		State.THROW:
 			_enter(State.FREE, 0.0)
 			_main.chain.finish_throw()
+		State.PURGE:
+			_resolve_purge()
+			_enter(State.PURGE_RECOVERY, _main.balance.heat.purge.recovery)
 		_:
 			_enter(State.FREE, 0.0)
 
@@ -178,9 +202,24 @@ func _enter(next: State, duration: float) -> void:
 func _resolve_hit() -> void:
 	var hit := _current_hit()
 	MeleeSwing.spawn(_main.effects, global_position, hit.range, hit.arcDegrees, facing, _color.lightened(0.5))
+	var damage := roundi(float(hit.damage) * _main.heat.multiplier())
+	var landed := false
 	for enemy in _main.living_enemies():
 		if MeleeSwing.reaches(hit.range, hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
-			enemy.take_hit(int(hit.damage), hit.armorScale, global_position, hit.interrupts)
+			enemy.take_hit(damage, hit.armorScale, global_position, hit.interrupts)
+			landed = true
+	if landed:
+		_main.heat.add(int(_main.balance.heat.perSwing))
+
+
+func _resolve_purge() -> void:
+	var purge: Dictionary = _main.balance.heat.purge
+	var damage := roundi(float(purge.damage) * _main.heat.multiplier())
+	MeleeSwing.spawn(_main.effects, global_position, purge.radius, 360.0, facing, Color(_main.balance.palette.purge))
+	for enemy in _main.living_enemies():
+		if MeleeSwing.reaches(purge.radius, 360.0, facing, enemy.global_position - global_position, enemy.radius):
+			enemy.take_hit(damage, 1.0, global_position, true, purge.push)
+	heal(_main.heat.purge())
 
 
 func _update_facing(input: Vector2) -> void:
@@ -193,10 +232,14 @@ func _update_facing(input: Vector2) -> void:
 
 
 func _draw() -> void:
-	var body := _color
+	var body := _main.heat_color(_color)
 	if not is_alive():
 		body = body.darkened(0.6)
 	elif _invulnerable > 0.0:
 		body.a = 0.5
+	if state == State.PURGE:
+		var purge: Dictionary = _main.balance.heat.purge
+		var grown := 1.0 - clampf(_timer / float(purge.windup), 0.0, 1.0)
+		draw_arc(Vector2.ZERO, float(purge.radius) * grown, 0.0, TAU, 32, Color(_main.balance.palette.purge), 1.0)
 	draw_rect(Rect2(-Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2.0), body)
 	draw_line(Vector2.ZERO, facing * (RADIUS + 4.0), body, 2.0)

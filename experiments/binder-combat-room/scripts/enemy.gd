@@ -6,14 +6,16 @@ extends CharacterBody2D
 enum State { CHASE, TELEGRAPH, RECOVER, STAGGER, PULLED, DEAD }
 
 const FLASH_TIME := 0.1
-const KNOCKBACK_SPEED := 90.0
-const ARMORED_KNOCKBACK_SPEED := 30.0
+const HIT_PUSH := 9.0
+const ARMORED_PUSH_SCALE := 1.0 / 3.0
 const KNOCKBACK_TIME := 0.1
 const SEPARATION := 16.0
 const SEPARATION_SPEED := 40.0
 const SPAWN_PAUSE := 0.5
 ## Walking this directly into a wall starts a detour around it.
 const HEAD_ON := -0.5
+## The detour ends once this many px toward the player are free.
+const CLEAR_STEP := 2.0
 const BAR_HEIGHT := 2.0
 
 var type: String
@@ -34,6 +36,7 @@ var _flash: float = 0.0
 var _knockback: Vector2 = Vector2.ZERO
 var _knockback_left: float = 0.0
 var _pull_velocity: Vector2 = Vector2.ZERO
+var _burn: float = 0.0
 var _detour: Vector2 = Vector2.ZERO
 var _detour_left: float = 0.0
 
@@ -63,8 +66,8 @@ func is_alive() -> bool:
 	return state != State.DEAD
 
 
-## A hit dealt by the player. Armor absorbs all of it while any is left.
-func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool) -> void:
+## A hit dealt by the player, pushing `push` px away. Armor absorbs all of it while any is left.
+func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool, push: float = HIT_PUSH) -> void:
 	if not is_alive():
 		return
 	var away := (global_position - from).normalized()
@@ -74,7 +77,7 @@ func take_hit(damage: int, armor_scale: float, from: Vector2, interrupts: bool) 
 	else:
 		health = maxi(health - damage, 0)
 	if not _main.chain.is_rooted(self):
-		_knockback = away * (ARMORED_KNOCKBACK_SPEED if armored else KNOCKBACK_SPEED)
+		_knockback = away * push * (ARMORED_PUSH_SCALE if armored else 1.0) / KNOCKBACK_TIME
 		_knockback_left = KNOCKBACK_TIME
 	if interrupts and not heavy and state == State.TELEGRAPH:
 		_enter(State.STAGGER, _main.balance.interruptStagger)
@@ -89,6 +92,18 @@ func take_shared(amount: int) -> void:
 		return
 	health = maxi(health - amount, 0)
 	_after_damage()
+
+
+## Fire works in whole points of health, past armor, without the flash of a hit.
+func burn(amount: float) -> void:
+	_burn += amount
+	var points := floori(_burn)
+	if points == 0 or not is_alive():
+		return
+	_burn -= points
+	health = maxi(health - points, 0)
+	if health == 0:
+		_after_damage()
 
 
 func pull_to(target: Vector2, duration: float) -> void:
@@ -132,8 +147,8 @@ func _physics_process(delta: float) -> void:
 		State.PULLED:
 			velocity = _pull_velocity * minf(_timer / delta, 1.0)
 	if _knockback_left > 0.0:
+		velocity += _knockback * minf(_knockback_left / delta, 1.0)
 		_knockback_left -= delta
-		velocity += _knockback
 	if _main.chain.is_rooted(self):
 		velocity = Vector2.ZERO
 	move_and_slide()
@@ -146,12 +161,14 @@ func _physics_process(delta: float) -> void:
 func _chase_velocity(direction: Vector2, delta: float) -> Vector2:
 	var speed := float(_data.moveSpeed)
 	_detour_left -= delta
+	if _detour_left > 0.0 and not test_move(global_transform, direction * CLEAR_STEP):
+		_detour_left = 0.0
 	if _detour_left <= 0.0 and is_on_wall() and direction.dot(get_wall_normal()) < HEAD_ON:
-		# Keep one way around until the pillar is cleared; choosing again each tick would jitter in place.
+		# Keep one way around until the pillar is cleared; choosing again halfway would jitter in place.
 		_detour = get_wall_normal().orthogonal()
 		if _detour.dot(direction) < 0.0:
 			_detour = -_detour
-		_detour_left = (Room.TILE / 2.0 + radius) / speed
+		_detour_left = (Room.TILE + radius * 2.0) / speed
 	var result := (_detour if _detour_left > 0.0 else direction) * speed
 	for other in _main.living_enemies():
 		var gap := global_position - other.global_position
@@ -190,6 +207,8 @@ func _draw() -> void:
 	var color := Color(_data.color)
 	if state == State.STAGGER:
 		color = color.darkened(0.35)
+	if _main.heat.is_scorching() and self in _main.chain.chained_enemies():
+		color = color.lerp(Color(_palette.scorch), 0.5 + 0.5 * sin(Time.get_ticks_msec() / 60.0))
 	draw_rect(body, Color.WHITE if _flash > 0.0 else color)
 	if armor > 0:
 		draw_rect(body.grow(-1.0), Color(_palette.armor), false, 2.0)

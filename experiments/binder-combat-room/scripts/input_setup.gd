@@ -1,7 +1,7 @@
 class_name InputSetup
 extends RefCounted
 ## Registers the input actions at startup, so project.godot carries no serialized events.
-## Arrow keys leave the left hand on Z X C; WASD leaves the right hand on J K L.
+## Arrow keys leave the left hand on Z X C and Space; WASD leaves the right hand on J K L I.
 
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
@@ -11,6 +11,7 @@ const KEYS := {
 	"attack": [KEY_J, KEY_Z],
 	"dodge": [KEY_K, KEY_X],
 	"chain": [KEY_L, KEY_C],
+	"purge": [KEY_I, KEY_SPACE],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_R],
 }
@@ -23,6 +24,7 @@ const PAD_BUTTONS := {
 	"attack": JOY_BUTTON_X,
 	"dodge": JOY_BUTTON_A,
 	"chain": JOY_BUTTON_Y,
+	"purge": JOY_BUTTON_RIGHT_SHOULDER,
 	"pause": JOY_BUTTON_START,
 	"restart": JOY_BUTTON_BACK,
 }

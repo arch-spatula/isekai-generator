@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless checks for stages 1 and 2 of docs/spec/binder-combat-room.md.
+## Headless checks for stages 1 to 3 of docs/spec/binder-combat-room.md.
 ## Run after `godot --headless --path . --import`:
 ##   godot --headless --path . -s res://tests/smoke_test.gd
 ## Exits 0 when every check passes and 1 otherwise. Expected numbers are the spec's, not read back
@@ -21,6 +21,11 @@ func _initialize() -> void:
 	await _check_bond_lifetime()
 	await _check_targets()
 	await _check_chain_button()
+	await _check_dodge_wait()
+	await _check_heat_gain()
+	await _check_scorch()
+	await _check_rampage()
+	await _check_purge()
 	await _check_keys()
 	await _check_waves_and_restart()
 	for message in _failures:
@@ -112,7 +117,7 @@ func _check_enemy_attack() -> void:
 
 ## Enemies reach the player from behind a pillar and from against a wall.
 func _check_walking() -> void:
-	for start: Array in [["soldier", Vector2(112, 56), Vector2(64, 56)], ["goblin", Vector2(112, 56), Vector2(64, 56)], ["soldier", Vector2(24, 88), Vector2(90, 88)]]:
+	for start: Array in [["soldier", Vector2(112, 56), Vector2(64, 56)], ["goblin", Vector2(112, 56), Vector2(64, 56)], ["soldier", Vector2(24, 88), Vector2(90, 88)], ["soldier", Vector2(249, 50), Vector2(200, 61.6)]]:
 		await _fresh()
 		_main.player.position = start[2]
 		var enemy := _main.spawn_enemy(start[0], start[1])
@@ -296,11 +301,124 @@ func _check_chain_button() -> void:
 	_check(player.state == Player.State.MISS, "without any target the chain misses")
 
 
-## The real keys, through the input map: Z attacks, X dodges, C throws.
+func _check_dodge_wait() -> void:
+	await _fresh()
+	var player := _main.player
+	await _press("dodge")
+	_check(player.state == Player.State.DODGE, "a dodge starts")
+	_check(player.dodge_fraction() < 0.2, "the dodge gauge empties")
+	await _until_free()
+	await _press("dodge")
+	_check(player.state == Player.State.FREE, "a second dodge has to wait")
+	await create_timer(0.55).timeout
+	_check(player.dodge_fraction() == 1.0, "the dodge gauge fills again")
+	await _press("dodge")
+	_check(player.state == Player.State.DODGE, "after half a second it works again")
+
+
+func _check_heat_gain() -> void:
+	await _fresh()
+	var heat := _main.heat
+	await _press("attack")
+	await _until_free()
+	_check(heat.value == 0, "a swing that hits nothing gives no heat")
+	_dummy("soldier", Vector2(30, 8))
+	var goblin := _dummy("goblin", Vector2(30, -12))
+	await _press("attack")
+	await _until_free()
+	_check(heat.value == 5, "a swing gives 5 however many it hits, got %d" % heat.value)
+	await _press("chain")
+	await _until_free()
+	await _ticks(1)
+	_check(_main.chain.held != null and heat.value == 11, "a hook gives 6")
+	await _press("chain")
+	await _until_free()
+	await _ticks(1)
+	_check(_main.chain.bond_a != null and heat.value == 17, "a bond gives 6")
+	await create_timer(1.0).timeout
+	_check(heat.value == 17 and goblin.health == 20, "heat does not cool by itself, and calm chains do not burn")
+
+
+func _check_scorch() -> void:
+	await _fresh()
+	var heat := _main.heat
+	var goblin := _dummy("goblin", Vector2(30, 0))
+	heat.value = 59
+	await _press("attack")
+	await _until_free()
+	_check(goblin.health == 20, "at 59 a hit still does 10")
+	await _press("attack")
+	await _until_free()
+	_check(goblin.health == 7, "from 60 on it does 13")
+	var soldier := _dummy("soldier", Vector2(0, 60))
+	_main.chain.bind(soldier, _main.room.pillars[2])
+	var free := _dummy("goblin", Vector2(0, -60))
+	await create_timer(2.0).timeout
+	_check(absi(soldier.health - 30) <= 1 and soldier.armor == 100, "a bound enemy burns 5 a second past its armor, has %d" % soldier.health)
+	_check(free.health == 30, "an enemy without a chain does not burn")
+
+
+func _check_rampage() -> void:
+	await _fresh()
+	var heat := _main.heat
+	var player := _main.player
+	var soldier := _dummy("soldier", Vector2(30, 0))
+	heat.value = 98
+	await _press("attack")
+	await _until_free()
+	_check(heat.is_rampaging() and heat.value == 100, "100 heat starts a rampage")
+	_check(soldier.armor == 87, "the hit that starts it still does 13")
+	await _press("attack")
+	await _until_free()
+	_check(soldier.armor == 67, "a rampage doubles damage instead of adding to the scorch")
+	await _press("purge")
+	_check(player.state == Player.State.FREE, "there is no purge in a rampage")
+	heat.rampage_left = 5.0
+	await create_timer(4.8).timeout
+	_check(heat.is_rampaging() and player.max_health == 100, "a rampage lasts 5 seconds")
+	await create_timer(0.4).timeout
+	_check(not heat.is_rampaging() and heat.value == 0, "after it the heat is gone")
+	_check(player.max_health == 80 and player.health == 80, "a scar takes 20 of the maximum health")
+	for expected: int in [60, 40, 40]:
+		heat.add(100)
+		heat.rampage_left = 0.01
+		await _ticks(3)
+		_check(player.max_health == expected, "scars stop at three, expected %d, got %d" % [expected, player.max_health])
+
+
+func _check_purge() -> void:
+	for sample: Array in [[20, 2], [59, 6], [60, 18], [99, 30]]:
+		await _fresh()
+		_main.player.health = 50
+		_main.heat.value = sample[0]
+		await _press("purge")
+		_check(_main.player.state == Player.State.PURGE, "a purge starts at %d" % sample[0])
+		await _until_free()
+		_check(_main.player.health == 50 + int(sample[1]) and _main.heat.value == 0, "purging %d heals %d" % sample)
+	await _fresh()
+	_main.heat.value = 19
+	await _press("purge")
+	_check(_main.player.state == Player.State.FREE, "19 heat is too little to purge")
+
+	_main.heat.value = 30
+	var goblin := _main.spawn_enemy("goblin", OPEN + Vector2(0, -30))
+	goblin._enter(Enemy.State.TELEGRAPH, 5.0)
+	var far := _dummy("goblin", Vector2(0, 60))
+	await _press("purge")
+	await _press("dodge")
+	_check(_main.player.state == Player.State.PURGE, "a dodge does not cancel a purge")
+	await create_timer(0.55).timeout
+	_check(goblin.health == 20 and goblin.state == Enemy.State.STAGGER, "a purge hits for 10 and breaks a telegraph")
+	_check(absf(goblin.position.y - (OPEN.y - 70.0)) < 4.0, "a purge pushes 40 away, moved to %.1f" % (goblin.position.y - OPEN.y))
+	_check(far.health == 30, "a purge reaches 48")
+
+
+## The real keys, through the input map: Z attacks, X dodges, C throws, Space purges.
 func _check_keys() -> void:
 	await _fresh()
+	_main.heat.value = 50
 	_dummy("soldier", Vector2(60, 0))
-	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.State.THROW]]:
+	for pair: Array in [[KEY_Z, Player.State.WINDUP], [KEY_X, Player.State.DODGE], [KEY_C, Player.State.THROW], [KEY_SPACE, Player.State.PURGE]]:
 		await _until_free()
 		await _ticks(2)
 		for pressed: bool in [true, false]:
@@ -326,6 +444,10 @@ func _check_waves_and_restart() -> void:
 	_check(_main.living_enemies().is_empty(), "the next wave waits")
 	await create_timer(0.6).timeout
 	_check(_types() == ["goblin", "goblin", "goblin", "soldier"], "the second wave has three goblins and a soldier")
+	for enemy in _main.living_enemies():
+		enemy.take_shared(100)
+	await create_timer(1.8).timeout
+	_check(_types() == ["goblin", "goblin", "soldier", "soldier"], "the third wave has two goblins and two soldiers")
 	_check(not _main.has_ended(), "the fight goes on until the last wave falls")
 	for enemy in _main.living_enemies():
 		enemy.take_shared(100)

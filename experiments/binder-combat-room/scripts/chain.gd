@@ -10,6 +10,8 @@ enum Act { MISS, HOOK, BIND, PULL, LEAP }
 const PULSE_TIME := 0.15
 const PILLAR_HIT_SLACK := 12.0
 const LINK_STEP := 4.0
+## A chain blinks for this long before it lets go.
+const WARN_TIME := 1.5
 
 ## What the button would catch now, or null.
 var aim: Node2D = null
@@ -81,6 +83,7 @@ func finish_throw() -> void:
 	else:
 		bind(held, target)
 		held = null
+	_main.heat.add(int(_main.balance.heat.perChain))
 
 
 func bind(first: Node2D, second: Node2D) -> void:
@@ -91,6 +94,20 @@ func bind(first: Node2D, second: Node2D) -> void:
 	bond_b = second
 	_bond_left = _bond_data.pillarTime if second is Pillar else _bond_data.enemyTime
 	_pulse = PULSE_TIME
+
+
+## Living enemies that are held or bound.
+func chained_enemies() -> Array[Enemy]:
+	var chained: Array[Enemy] = []
+	for target: Variant in [held, bond_a, bond_b]:
+		if _usable(target) and target is Enemy and not target in chained:
+			chained.append(target)
+	return chained
+
+
+## How much of the hold's time is left, from 1 to 0.
+func hold_fraction() -> float:
+	return clampf(_hold_left / float(_data.holdTime), 0.0, 1.0) if held != null else 0.0
 
 
 func release_bond() -> void:
@@ -216,10 +233,10 @@ func _is_clear(target: Node2D) -> bool:
 
 func _draw() -> void:
 	var player := _main.player
-	var iron := Color(_palette.chain)
-	if bond_a != null:
-		_draw_links(bond_a.global_position, bond_b.global_position, Color.WHITE if _pulse > 0.0 else Color(_palette.bond))
-	if held != null:
+	var iron := _main.heat_color(Color(_palette.chain))
+	if bond_a != null and _is_lit(_bond_left):
+		_draw_links(bond_a.global_position, bond_b.global_position, Color.WHITE if _pulse > 0.0 else _main.heat_color(Color(_palette.bond)))
+	if held != null and _is_lit(_hold_left):
 		_draw_links(player.global_position, held.global_position, iron)
 	if _thrown_at != null:
 		_draw_links(player.global_position, _thrown_at.global_position, Color(iron, 0.6))
@@ -230,6 +247,10 @@ func _draw() -> void:
 		if held != null:
 			draw_line(held.global_position, aim.global_position, Color(mark, 0.35), 1.0)
 		_draw_mark(aim.global_position, mark)
+
+
+func _is_lit(time_left: float) -> bool:
+	return time_left > WARN_TIME or fmod(time_left, 0.3) > 0.1
 
 
 func _draw_links(from: Vector2, to: Vector2, color: Color) -> void:
