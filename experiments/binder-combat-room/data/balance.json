@@ -1,0 +1,61 @@
+{
+  "player": {
+    "maxHealth": 100,
+    "moveSpeed": 72,
+    "hurtInvulnerable": 0.5,
+    "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18 }
+  },
+  "combo": [
+    { "range": 36, "arcDegrees": 120, "damage": 10, "armorScale": 1, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
+    { "range": 36, "arcDegrees": 120, "damage": 10, "armorScale": 1, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
+    { "range": 46, "arcDegrees": 60, "damage": 15, "armorScale": 3, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3 }
+  ],
+  "chain": {
+    "aimDegrees": 45,
+    "throwRange": 88,
+    "throwTime": 0.15,
+    "missTime": 0.3,
+    "holdTime": 3,
+    "holdRange": 110,
+    "pullTime": 0.2,
+    "pullDistance": 14,
+    "pullStagger": 0.5,
+    "leapTime": 0.25,
+    "leapDistance": 16
+  },
+  "bond": {
+    "share": 0.5,
+    "enemyTime": 6,
+    "maxLength": 64,
+    "dragSpeed": 240,
+    "pillarTime": 4
+  },
+  "enemies": {
+    "goblin": {
+      "heavy": false, "radius": 5, "health": 30, "armor": 0, "moveSpeed": 48,
+      "attackRange": 20, "attackDegrees": 90, "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650"
+    },
+    "soldier": {
+      "heavy": true, "radius": 8, "health": 40, "armor": 100, "moveSpeed": 26,
+      "attackRange": 28, "attackDegrees": 140, "damage": 20, "telegraph": 0.7, "recovery": 0.8, "color": "#b4574a"
+    }
+  },
+  "interruptStagger": 0.3,
+  "waves": [
+    ["goblin", "goblin", "goblin", "goblin"],
+    ["goblin", "goblin", "goblin", "soldier"]
+  ],
+  "waveDelay": 1.5,
+  "spawnDistance": 80,
+  "palette": {
+    "floor": "#2b3a3f",
+    "wall": "#14202a",
+    "pillar": "#6d7480",
+    "player": "#e8c170",
+    "telegraph": "#ffffff",
+    "armor": "#8fb4d8",
+    "chain": "#c9ced6",
+    "bond": "#ff9d4d",
+    "ui": "#f2e9d8"
+  }
+}

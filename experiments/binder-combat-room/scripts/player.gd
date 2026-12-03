@@ -1,0 +1,202 @@
+class_name Player
+extends CharacterBody2D
+## The player: four-way facing, a three-hit combo, a dodge, and the chain button.
+## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
+
+enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, THROW, MISS, LEAP, DEAD }
+
+const RADIUS := 5.0
+const BUFFER_TIME := 0.2
+const ACTIONS: Array[String] = ["attack", "dodge", "chain"]
+
+var facing: Vector2 = Vector2.RIGHT
+var health: int
+var max_health: int
+var state: State = State.FREE
+
+var _main: CombatRoom
+var _data: Dictionary
+var _combo: Array
+var _color: Color
+var _timer: float = 0.0
+var _combo_step: int = 0
+var _queued_attack: bool = false
+var _buffered: String = ""
+var _buffer_left: float = 0.0
+var _invulnerable: float = 0.0
+var _step_velocity: Vector2 = Vector2.ZERO
+
+
+func setup(main: CombatRoom, balance: Dictionary) -> void:
+	_main = main
+	_data = balance.player
+	_combo = balance.combo
+	_color = Color(balance.palette.player)
+	max_health = int(_data.maxHealth)
+	health = max_health
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2.ONE * RADIUS * 2.0
+	shape.shape = rect
+	add_child(shape)
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_layer = 2
+	collision_mask = 1
+
+
+func is_alive() -> bool:
+	return state != State.DEAD
+
+
+func press(action: String) -> void:
+	_buffered = action
+	_buffer_left = BUFFER_TIME
+
+
+func take_hit(amount: int) -> void:
+	if not is_alive() or _invulnerable > 0.0:
+		return
+	health = maxi(health - amount, 0)
+	_invulnerable = _data.hurtInvulnerable
+	_main.shake()
+	if health == 0:
+		state = State.DEAD
+	queue_redraw()
+
+
+func enter_throw(duration: float) -> void:
+	_enter(State.THROW, duration)
+
+
+func enter_miss(duration: float) -> void:
+	_enter(State.MISS, duration)
+
+
+func leap(motion: Vector2, duration: float) -> void:
+	_step_velocity = motion / duration
+	_enter(State.LEAP, duration)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	for action in ACTIONS:
+		if event.is_action_pressed(action):
+			press(action)
+
+
+func _physics_process(delta: float) -> void:
+	_invulnerable = maxf(_invulnerable - delta, 0.0)
+	if not is_alive():
+		return
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if state == State.FREE:
+		_update_facing(input)
+	_use_buffer(input)
+	_buffer_left -= delta
+	match state:
+		State.FREE:
+			velocity = input * float(_data.moveSpeed)
+		State.DODGE, State.LEAP:
+			# The last tick covers only the time that is left, so the step ends where it was aimed.
+			velocity = _step_velocity * clampf(_timer / delta, 0.0, 1.0)
+		_:
+			velocity = Vector2.ZERO
+	move_and_slide()
+	_advance(delta)
+	queue_redraw()
+
+
+func _use_buffer(input: Vector2) -> void:
+	if _buffered == "" or _buffer_left <= 0.0:
+		_buffered = ""
+		return
+	var used := true
+	if _buffered == "dodge" and state in [State.FREE, State.WINDUP, State.THROW]:
+		_start_dodge(input)
+	elif _buffered == "attack" and state == State.FREE:
+		_combo_step = 0
+		_begin_hit(input)
+	elif _buffered == "attack" and state in [State.WINDUP, State.ACTIVE, State.RECOVERY]:
+		_queued_attack = true
+	elif _buffered == "chain" and state == State.FREE:
+		_main.chain.press()
+	else:
+		used = false
+	if used:
+		_buffered = ""
+
+
+func _start_dodge(input: Vector2) -> void:
+	_main.chain.cancel_throw()
+	_queued_attack = false
+	var dodge: Dictionary = _data.dodge
+	var direction := input.normalized() if input != Vector2.ZERO else facing
+	_step_velocity = direction * float(dodge.distance) / float(dodge.duration)
+	_invulnerable = maxf(_invulnerable, dodge.invulnerable)
+	_enter(State.DODGE, dodge.duration)
+
+
+func _begin_hit(input: Vector2) -> void:
+	_update_facing(input)
+	_queued_attack = false
+	_combo_step += 1
+	_enter(State.WINDUP, _current_hit().windup)
+
+
+func _current_hit() -> Dictionary:
+	return _combo[_combo_step - 1]
+
+
+func _advance(delta: float) -> void:
+	if state == State.FREE:
+		return
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	match state:
+		State.WINDUP:
+			_resolve_hit()
+			_enter(State.ACTIVE, _current_hit().active)
+		State.ACTIVE:
+			_enter(State.RECOVERY, _current_hit().recovery)
+		State.RECOVERY:
+			if _queued_attack and _combo_step < _combo.size():
+				_begin_hit(Input.get_vector("move_left", "move_right", "move_up", "move_down"))
+			else:
+				_enter(State.FREE, 0.0)
+		State.THROW:
+			_enter(State.FREE, 0.0)
+			_main.chain.finish_throw()
+		_:
+			_enter(State.FREE, 0.0)
+
+
+func _enter(next: State, duration: float) -> void:
+	state = next
+	_timer = duration
+
+
+func _resolve_hit() -> void:
+	var hit := _current_hit()
+	MeleeSwing.spawn(_main.effects, global_position, hit.range, hit.arcDegrees, facing, _color.lightened(0.5))
+	for enemy in _main.living_enemies():
+		if MeleeSwing.reaches(hit.range, hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
+			enemy.take_hit(int(hit.damage), hit.armorScale, global_position, hit.interrupts)
+
+
+func _update_facing(input: Vector2) -> void:
+	if input == Vector2.ZERO:
+		return
+	if absf(input.x) >= absf(input.y):
+		facing = Vector2(signf(input.x), 0.0)
+	else:
+		facing = Vector2(0.0, signf(input.y))
+
+
+func _draw() -> void:
+	var body := _color
+	if not is_alive():
+		body = body.darkened(0.6)
+	elif _invulnerable > 0.0:
+		body.a = 0.5
+	draw_rect(Rect2(-Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2.0), body)
+	draw_line(Vector2.ZERO, facing * (RADIUS + 4.0), body, 2.0)
