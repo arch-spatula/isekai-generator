@@ -16,11 +16,18 @@ const SHOT_RADIUS := 4.0
 const SHOT_EFFECT := "projectiles/energy-disc"
 const RECOVER_TIME := 0.6
 const SHIELD_FRONT := 0.5
+const FLASH_TIME := 0.1
+const KNOCKBACK_SPEED := 90.0
+const BLOCKED_KNOCKBACK_SPEED := 30.0
+const KNOCKBACK_TIME := 0.1
+const BAR_SIZE := Vector2(12.0, 2.0)
+const BAR_Y := -13.0
 
 enum State { CHASE, TELEGRAPH, ACT, RECOVER, DEAD }
 
 var type: String
 var health: int
+var max_health: int
 var state: State = State.CHASE
 var facing: Vector2 = Vector2.LEFT
 
@@ -31,16 +38,22 @@ var _timer: float = 0.0
 var _charge_direction: Vector2 = Vector2.ZERO
 var _color: Color
 var _telegraph_color: Color
+var _bar_color: Color
+var _flash: float = 0.0
+var _knockback: Vector2 = Vector2.ZERO
+var _knockback_left: float = 0.0
 
 
 func setup(main: CombatRoom, data: Dictionary, palette: Dictionary) -> void:
 	_main = main
 	type = data.type
-	health = int(data.health)
+	max_health = int(data.health)
+	health = max_health
 	_speed = data.moveSpeed
 	_telegraph = data.telegraph
 	_color = Color(palette.enemy)
 	_telegraph_color = Color(palette.telegraph)
+	_bar_color = Color(palette.ui)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2.ONE * RADIUS * 2.0
@@ -54,22 +67,30 @@ func is_alive() -> bool:
 	return state != State.DEAD
 
 
-## Returns whether the hit landed. A shielder blocks hits coming from in front of it.
+## Returns whether the hit landed. A shielder blocks hits coming from in front of it and is only nudged back.
 func take_hit(amount: int, from: Vector2) -> bool:
 	if not is_alive():
 		return false
-	if type == "shielder" and facing.dot((from - global_position).normalized()) > SHIELD_FRONT:
+	var away := (global_position - from).normalized()
+	_knockback_left = KNOCKBACK_TIME
+	if type == "shielder" and facing.dot(-away) > SHIELD_FRONT:
+		_knockback = away * BLOCKED_KNOCKBACK_SPEED
 		return false
-	health -= amount
-	if health <= 0:
+	_knockback = away * KNOCKBACK_SPEED
+	health = maxi(health - amount, 0)
+	if health == 0:
 		state = State.DEAD
-		hide()
 		collision_layer = 0
+	_flash = FLASH_TIME
+	_main.show_hit(global_position, away)
+	queue_redraw()
 	return true
 
 
 func _physics_process(delta: float) -> void:
+	_flash = maxf(_flash - delta, 0.0)
 	if not is_alive():
+		visible = _flash > 0.0
 		return
 	var player := _main.player
 	var to_player := player.global_position - global_position
@@ -94,6 +115,9 @@ func _physics_process(delta: float) -> void:
 					player.take_hit(DAMAGE)
 		State.RECOVER:
 			velocity = Vector2.ZERO
+	if _knockback_left > 0.0:
+		_knockback_left -= delta
+		velocity += _knockback
 	move_and_slide()
 	_timer -= delta
 	if state != State.CHASE and _timer <= 0.0:
@@ -141,7 +165,10 @@ func _enter(next: State, duration: float) -> void:
 
 func _draw() -> void:
 	var size := Vector2.ONE * RADIUS * 2.0
-	draw_rect(Rect2(-size / 2.0, size), _color)
+	draw_rect(Rect2(-size / 2.0, size), Color.WHITE if _flash > 0.0 else _color)
+	var bar := Rect2(Vector2(-BAR_SIZE.x / 2.0, BAR_Y), BAR_SIZE)
+	draw_rect(bar.grow(1.0), Color.BLACK)
+	draw_rect(Rect2(bar.position, Vector2(BAR_SIZE.x * health / max_health, BAR_SIZE.y)), _bar_color)
 	if state == State.TELEGRAPH:
 		draw_rect(Rect2(-size / 2.0 - Vector2.ONE * 2.0, size + Vector2.ONE * 4.0), _telegraph_color, false, 1.0)
 	if type == "shielder":

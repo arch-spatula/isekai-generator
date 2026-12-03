@@ -2,7 +2,8 @@
 
 [Godot 최소 전투 방 템플릿 명세](../../docs/spec/godot-minimal-template.md) 8절 2단계의 구현이다.
 씬과 스크립트는 고정이고, 기획마다 달라지는 값은 `data/slots.json`만 바꾼다. 지금 들어 있는
-값은 명세 7절의 "형태 전환형" 합성 입력이다.
+값은 명세 7절의 "형태 전환형" 합성 입력에서 측면 이동만 뺀 것이다. 직접 플레이에서 전환 때의
+측면 이동이 회피로 읽혀 `sideStep`을 0으로, `spaceUse`를 `pursuit`으로 두었다.
 
 ## 실행
 
@@ -40,8 +41,8 @@ godot --path .                                           # 직접 플레이
 | `player.dodge.distance`, `duration`, `invulnerable` | 회피 이동 거리, 걸리는 시간, 무적 시간 |
 | `forms[].shape` | `thrust`(직선, `width` 사용), `arc`(원호, `arcDegrees`), `area`(전방 `range` 지점의 원, `radius`), `projectile`(`speed`, 지름 `width`) |
 | `forms[].range`, `damage`, `windup`, `active`, `recovery`, `combo` | 사거리, 피해, 준비·유효·회복 시간, 최대 연타 수 |
-| `forms[].effect` | `assets/effects/` 아래 PixelFX 효과 ID |
-| `formSwitch.duration`, `sideStep` | 전환에 걸리는 시간, 그동안의 측면 이동 거리 |
+| `forms[].effect` | `projectile`만 사용. `assets/effects/` 아래 PixelFX 효과 ID |
+| `formSwitch.duration`, `sideStep` | 전환에 걸리는 시간, 그동안의 측면 이동 거리(0이면 없음) |
 | `formSwitch.earlyWindow`, `focusBreakDelay` | 직전 전환 후 이 시간 안에 다시 전환하면 집중이 깨지고, 그 시간만큼 공격·회피가 막힌다 |
 | `enemies[]` | 정확히 3개. `type`은 `charger`, `shielder`(정면 피해 막음), `ranged` |
 | `palette` | 자리표시자 도형과 타일 색 |
@@ -51,8 +52,9 @@ godot --path .                                           # 직접 플레이
 
 - 캐릭터와 타일은 팔레트 색의 단순 도형이다. 픽셀아트 제작 도구가 정해지면 바꾼다.
 - 기본 폰트에 한글이 없어서 예시 `labels`는 영어로 두었다.
-- PixelFX 효과는 옆에서 본 시점으로 그려져 있어 회전해서 쓰며, 크기도 16px 타일 기준보다 크다.
-  탑다운 원근과 크기 적합성은 평가 ADR의 PixelFX 기준에 따라 사람이 판단한다.
+- 근접 공격은 `scripts/melee_swing.gd`가 판정 범위를 그대로 도형으로 그린다. PixelFX의 근접 효과는 옆에서 본
+  그림이고 판정보다 훨씬 길어서(창은 46px 판정에 약 118px 그림) 뺐다.
+- 남은 PixelFX 효과(명중 불꽃, 투사체)도 옆에서 본 그림을 회전해서 쓴다.
 - 효과음이 없다.
 
 ## PixelFX 효과 출처
@@ -66,8 +68,6 @@ node tools/render.mjs <id> --sheet --no-actor --seed 1 --out <dir>
 
 | ID | 쓰임 |
 |---|---|
-| `melee/thrust` | 예시 형태 `spear` |
-| `melee/spin-slash` | 예시 형태 `ring` |
 | `impacts/hit-spark` | 명중 표시 (템플릿 고정) |
 | `projectiles/energy-disc` | `ranged` 적의 투사체 (템플릿 고정) |
 

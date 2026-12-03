@@ -3,7 +3,7 @@
     "combatRange": "mid",
     "powerMedium": "weapon",
     "initiative": "transform",
-    "spaceUse": "swap",
+    "spaceUse": "pursuit",
     "combatRhythm": "cycle",
     "mastery": "form_shift",
     "risk": "focus_break"
@@ -23,8 +23,7 @@
       "windup": 0.12,
       "active": 0.06,
       "recovery": 0.18,
-      "combo": 3,
-      "effect": "melee/thrust"
+      "combo": 3
     },
     {
       "id": "ring",
@@ -35,15 +34,14 @@
       "windup": 0.16,
       "active": 0.08,
       "recovery": 0.24,
-      "combo": 2,
-      "effect": "melee/spin-slash"
+      "combo": 2
     }
   ],
   "formSwitch": {
     "duration": 0.15,
     "earlyWindow": 0.6,
     "focusBreakDelay": 0.5,
-    "sideStep": 20
+    "sideStep": 0
   },
   "enemies": [
     { "type": "charger", "health": 4, "moveSpeed": 40, "telegraph": 0.5 },

@@ -2,14 +2,13 @@ class_name Player
 extends CharacterBody2D
 ## The player: four-way facing, combo attacks per form, dodge, and switching between two forms.
 ## Switching again within `formSwitch.earlyWindow` breaks focus: no attack or dodge for
-## `formSwitch.focusBreakDelay`. A clean switch steps `formSwitch.sideStep` px to the side.
+## `formSwitch.focusBreakDelay`. A clean switch steps `formSwitch.sideStep` px to the side (0 for none).
 
 signal health_changed(current: int, maximum: int)
 signal form_changed(index: int)
 signal died
 
 const RADIUS := 5.0
-const HIT_EFFECT := "impacts/hit-spark"
 const HURT_INVULNERABLE := 0.5
 
 enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, SWITCH, FOCUS_BREAK, DEAD }
@@ -168,29 +167,13 @@ func _resolve_attack() -> void:
 	if form.shape == "projectile":
 		_main.spawn_projectile(true, global_position, facing * float(form.speed), int(form.damage), float(form.width) / 2.0, form.effect)
 		return
-	var landed := 0
 	for enemy in _main.enemies:
-		if enemy.is_alive() and _in_reach(form, enemy.global_position - global_position):
-			if enemy.take_hit(int(form.damage), global_position):
-				landed += 1
-				EffectPlayer.spawn(_main.effects, HIT_EFFECT, enemy.global_position, facing)
-	var fx := EffectPlayer.spawn(_main.effects, form.effect, global_position, facing)
-	if landed > 0:
-		fx.hit_reached.connect(_main.hit_stop, CONNECT_ONE_SHOT)
-
-
-func _in_reach(form: Dictionary, offset: Vector2) -> bool:
-	var reach := float(form.range) + Enemy.RADIUS
-	match form.shape:
-		"thrust":
-			var along := offset.dot(facing)
-			var side := absf(offset.dot(facing.orthogonal()))
-			return along >= 0.0 and along <= reach and side <= float(form.width) / 2.0 + Enemy.RADIUS
-		"arc":
-			return offset.length() <= reach and absf(rad_to_deg(facing.angle_to(offset))) <= float(form.arcDegrees) / 2.0
-		"area":
-			return (offset - facing * float(form.range)).length() <= float(form.radius) + Enemy.RADIUS
-	return false
+		if enemy.is_alive() and MeleeSwing.reaches(form, facing, enemy.global_position - global_position):
+			enemy.take_hit(int(form.damage), global_position)
+	var swing := MeleeSwing.new()
+	swing.setup(form, facing, _color.lightened(0.5))
+	swing.position = global_position
+	_main.effects.add_child(swing)
 
 
 func _update_facing(input: Vector2) -> void:

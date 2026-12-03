@@ -1,35 +1,27 @@
 class_name EffectPlayer
 extends AnimatedSprite2D
-## Plays one PixelFX sprite sheet: spawns it, loops it or frees it when done, and reports hit times.
-## Sheets are drawn side-on facing right; facing up or down rotates them, facing left mirrors them.
-
-## Emitted when playback reaches a hit in the sheet's `act.hits`, with that hit's freeze time.
-signal hit_reached(freeze: float)
+## Plays one PixelFX sprite sheet: spawns it, and loops it or frees it when done.
+## Sheets are drawn side-on facing right; they are rotated to `facing` and flipped when it points left.
 
 const ROOT := "res://assets/effects/"
 
 static var _cache: Dictionary = {}
-
-var _hits: Array = []
-var _elapsed: float = 0.0
-var _next_hit: int = 0
 
 
 static func has_effect(id: String) -> bool:
 	return FileAccess.file_exists(ROOT + id + ".json") and ResourceLoader.exists(ROOT + id + ".png")
 
 
-static func spawn(parent: Node, id: String, at: Vector2, facing: Vector2) -> EffectPlayer:
+## `lift` moves the sheet down by that many pixels, for sheets whose pivot is on the ground.
+static func spawn(parent: Node, id: String, at: Vector2, facing: Vector2, lift: float = 0.0) -> EffectPlayer:
 	var data := _load(id)
 	var fx := EffectPlayer.new()
 	fx.sprite_frames = data.frames
-	fx.offset = data.offset
-	fx._hits = data.hits
+	fx.offset = data.offset + Vector2(0.0, lift)
 	fx.position = at
+	fx.rotation = facing.angle()
 	if facing.x < 0.0:
-		fx.scale.x = -1.0
-	else:
-		fx.rotation = facing.angle()
+		fx.scale.y = -1.0
 	parent.add_child(fx)
 	fx.play("default")
 	if not data.loop:
@@ -52,24 +44,12 @@ static func _load(id: String) -> Dictionary:
 		atlas.atlas = texture
 		atlas.region = Rect2(rect.x, rect.y, rect.w, rect.h)
 		frames.add_frame("default", atlas)
-	var hits: Array = []
-	if info.has("act"):
-		for hit: Dictionary in info.act.hits:
-			hits.append(hit)
 	var size: Array = info.frameSize
 	var pivot: Array = info.pivot
 	var data := {
 		"frames": frames,
 		"offset": Vector2(size[0] / 2.0 - pivot[0], size[1] / 2.0 - pivot[1]),
-		"hits": hits,
 		"loop": info.loop,
 	}
 	_cache[id] = data
 	return data
-
-
-func _process(delta: float) -> void:
-	_elapsed += delta
-	while _next_hit < _hits.size() and _elapsed >= float(_hits[_next_hit].t):
-		hit_reached.emit(float(_hits[_next_hit].get("freeze", 0.0)))
-		_next_hit += 1

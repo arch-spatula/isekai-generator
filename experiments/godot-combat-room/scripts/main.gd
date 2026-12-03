@@ -2,16 +2,26 @@ class_name CombatRoom
 extends Node2D
 ## Builds the combat room from data/slots.json. Scenes and scripts stay fixed; only the data changes.
 
+const HIT_EFFECT := "impacts/hit-spark"
+## The hit-spark sheet's pivot is on the ground, this far below the burst.
+const HIT_EFFECT_LIFT := 20.0
+const HIT_STOP := 0.07
+const SHAKE_TIME := 0.1
+const SHAKE_PIXELS := 1
+
 var slots: Dictionary
 var room: Room
 var player: Player
 var enemies: Array[Enemy] = []
 var effects: Node2D
 
+var _shake: float = 0.0
+
 
 func _ready() -> void:
 	InputSetup.register()
 	slots = Slots.load_slots()
+	RenderingServer.set_default_clear_color(Color(slots.palette.wall))
 	room = Room.new()
 	room.build(slots.palette)
 	add_child(room)
@@ -49,10 +59,24 @@ func spawn_projectile(from_player: bool, at: Vector2, velocity: Vector2, damage:
 	EffectPlayer.spawn(shot, effect, Vector2.ZERO, velocity.normalized())
 
 
-## Freezes the game for `duration` seconds of real time when a landed hit's effect reaches its hit frame.
-func hit_stop(duration: float) -> void:
-	if duration <= 0.0:
+## Feedback for a landed hit, all starting at the moment of damage: spark, freeze and screen shake.
+func show_hit(at: Vector2, direction: Vector2) -> void:
+	EffectPlayer.spawn(effects, HIT_EFFECT, at, direction, HIT_EFFECT_LIFT)
+	_shake = SHAKE_TIME
+	_hit_stop()
+
+
+func _process(delta: float) -> void:
+	if _shake <= 0.0:
 		return
+	_shake -= delta
+	var offset := Vector2.ZERO
+	if _shake > 0.0:
+		offset = Vector2(randi_range(-SHAKE_PIXELS, SHAKE_PIXELS), randi_range(-SHAKE_PIXELS, SHAKE_PIXELS))
+	get_viewport().canvas_transform.origin = offset
+
+
+func _hit_stop() -> void:
 	Engine.time_scale = 0.0
-	await get_tree().create_timer(duration, true, false, true).timeout
+	await get_tree().create_timer(HIT_STOP, true, false, true).timeout
 	Engine.time_scale = 1.0
