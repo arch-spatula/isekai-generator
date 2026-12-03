@@ -98,7 +98,7 @@ $implement-with-test-review docs/spec/<명세 파일>.md를 구현해줘.
 
 일생 해석 사이에는 스크립트 단계가 있습니다. `/<체계>-life` 앞에 `bun scripts/derive-judgment-facts.ts <saju|ziwei> <차트 폴더>`,
 `/life-integration` 앞에 `bun scripts/assemble-life-material.ts <차트 폴더>`를 실행합니다. 스킬이 필요한 시점에 알려 줍니다.
-`life.md` 다음은 GDD입니다. `/write-gdd`가 기운 사실을 계산하고, `life.md`와 기운 사실만 읽는 [gdd-writer](.claude/agents/gdd-writer.md) 에이전트가 GDD를 씁니다([결정](docs/ADR/2026-11-28-minimal-gdd-agent.md)).
+`life.md` 다음은 GDD입니다. `/write-gdd`가 기운 사실과 장르 어휘 예시를 준비합니다. `life.md`와 기운 사실만 읽는 [gdd-writer](.claude/agents/gdd-writer.md)가 초안을 쓰고, [gdd-namer](.claude/agents/gdd-namer.md)가 설계는 그대로 둔 채 이름만 판타지 어휘로 바꿉니다([결정](docs/ADR/2026-11-28-minimal-gdd-agent.md), [이름](docs/ADR/2026-11-28-gdd-namer.md)).
 
 ```text
 /write-gdd <차트 폴더>
@@ -110,7 +110,7 @@ $implement-with-test-review docs/spec/<명세 파일>.md를 구현해줘.
 | [saju-judgment](.claude/skills/saju-judgment/SKILL.md) 외 2개 | 체계별 1차 판단 |
 | [saju-life](.claude/skills/saju-life/SKILL.md) 외 2개 | 체계별 일생 해석 |
 | [life-integration](.claude/skills/life-integration/SKILL.md) | 세 체계 일생 해석을 하나의 일생 통합 해석(`life.md`)으로 합침 |
-| [write-gdd](.claude/skills/write-gdd/SKILL.md) | `life.md`와 기운 사실로 이세계 환생 게임의 GDD(`gdd.md`) |
+| [write-gdd](.claude/skills/write-gdd/SKILL.md) | `life.md`와 기운 사실로 이세계 환생 게임의 GDD 초안을 쓰고 이름을 판타지 어휘로 바꿈(`gdd.md`) |
 
 ## 크레딧
 
