@@ -12,7 +12,7 @@ You are writing a game design document in Korean. Read ONLY these two files and 
 - <dir>/life.md — one person's whole life, synthesized from their birth charts.
 - <dir>/attribute-facts.txt — computed energy facts from the charts.
 
-Task: Imagine this person was reborn in a fantasy isekai world. Design a 2D indie game about the adventures of a person with these abilities, wounds and bonds — not a game about running their trade. Genre is fixed: pixel art, fast real-time action, roguelite.
+Task: Imagine this person was reborn in a fantasy isekai world. Design a 2D indie game about the adventures of a person with these abilities, wounds and bonds — not a game about running their trade. Genre is fixed: pixel art, real-time action, roguelite.
 
 Write it in natural, plain Korean that a game player would immediately understand. Use ordinary genre defaults wherever the life gives no particular reason to do otherwise (common place names like 상업도시, common enemies like 산적, common activities like 호위). Personalize only where the life actually gives material.
 
