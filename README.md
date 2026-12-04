@@ -101,19 +101,6 @@ $implement-with-test-review docs/spec/<명세 파일>.md를 구현해줘.
 | [life-integration](.claude/skills/life-integration/SKILL.md) | 세 체계 일생 해석을 하나의 일생 통합 해석(`life.md`)으로 합침 |
 | [write-gdd](.claude/skills/write-gdd/SKILL.md) | `life.md`와 기운 사실로 이세계 환생 게임의 GDD 초안을 쓰고 이름을 판타지 어휘로 바꿈(`gdd.md`) |
 
-## 게임 만들기
-
-GDD를 게임으로 자동 생성하는 스킬은 아직 없습니다. 대신 방 하나에서 싸우는 액션 게임을 시작할 때 복사해서 쓰는 Godot 프로젝트 [전투 방 토대](experiments/arena-base/README.md)가 있습니다. 이동, 3연타, 회피와 적이 들어 있고, 게임마다 다른 핵심 규칙은 복사한 프로젝트에 코드로 짭니다.
-
-개발 셸 안에서 토대를 바로 플레이하거나 새 게임으로 복사합니다.
-
-```bash
-godot --headless --path experiments/arena-base --import  # 처음 한 번
-godot --path experiments/arena-base
-
-experiments/arena-base/new_game.sh <새 폴더>
-```
-
 ## 크레딧
 
 이 프로젝트의 사주팔자·자미두수·네이탈 차트 계산에는 [Orrery의 `@orrery/core`](https://github.com/rath/orrery/tree/main/packages/core)를 사용합니다. Orrery가 밝힌 계산 엔진의 계보와 기반 기술은 다음과 같습니다.
