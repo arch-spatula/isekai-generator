@@ -70,30 +70,12 @@ LLM의 흔한 코딩 실수를 줄이기 위한 행동 지침입니다. 프로�
 의미 품질을 길이 같은 간접지표로 판정하지 마세요. 길이 자체가 요구사항이나 실제 제약인
 경우에는 근거와 측정 단위를 명확히 하고 길이 검사를 사용할 수 있습니다.
 
-## 5. Lua 타입 명시
-
-Lua 코드를 작성하거나 수정할 때 LuaLS가 인식하는 타입 주석으로 타입을 명시하세요. Neovim에서 hover, 자동 완성, 타입 검사를 활용할 수 있어야 합니다.
-
-- 함수의 매개변수는 `---@param`, 반환값은 `---@return`으로 명시하세요.
-- 변수와 테이블은 `---@type`으로 타입을 명시하고, 구조를 정의할 때는 `---@class`와 `---@field`를 사용하세요.
-- LÖVE API는 `.luarc.json`에 연결된 타입 정의를 활용하세요.
-- 변경 범위에 포함되지 않는 기존 코드까지 타입 주석을 일괄 추가하지 마세요.
-
-```lua
----@param damage number
----@param defense number
----@return number
-local function calculateDamage(damage, defense)
-    return math.max(0, damage - defense)
-end
-```
-
-## 6. 레거시 문서 격리
+## 5. 레거시 문서 격리
 
 - `docs/legacy/`는 보관 전용입니다.
 - 사용자가 명시적으로 요청하지 않는 한 이 디렉터리의 파일을 탐색, 읽기, 검색하거나 구현 및 생성의 참고 자료로 사용하지 마세요.
 
-## 7. 로컬 아티팩트와 영구 문서의 경계
+## 6. 로컬 아티팩트와 영구 문서의 경계
 
 - `artifacts/`는 로컬 생성 결과이며 커밋하거나 영구 보존을 전제하지 마세요.
 - 커밋되는 문서는 로컬 아티팩트 없이도 문제·결정·검증 방법을 이해할 수 있어야 합니다.
@@ -104,7 +86,7 @@ end
 - 문서를 바꾼 뒤 `bun run check:docs`를 실행하고 `--review` 후보는 의미를 검토하세요.
 - 자세한 기준은 `docs/spec/local-artifact-document-boundary.md`를 따르세요.
 
-## 8. 다중 에이전트와 oh-my-claudecode(OMC)
+## 7. 다중 에이전트와 oh-my-claudecode(OMC)
 
 - 이 레포는 `.claude/settings.json`에서 OMC 플러그인(`oh-my-claudecode@omc`)을 활성화합니다. 하위 에이전트 위임과 OMC 모드(`/autopilot`, `/team`, `ralph` 등)는 OMC 지침을 따르세요.
 - `implement-with-test-review`는 사용자가 이 스킬이나 3개 역할 작업 흐름을 요청할 때만 실행하세요. 다른 개발 명세에서 참조하더라도 자동 실행의 근거로 삼지 마세요.
