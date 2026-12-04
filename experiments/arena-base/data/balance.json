@@ -14,10 +14,14 @@
     "walker": {
       "radius": 5, "health": 30, "moveSpeed": 48, "attackRange": 20, "attackDegrees": 90,
       "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650"
+    },
+    "shooter": {
+      "radius": 5, "health": 30, "moveSpeed": 34, "keepDistance": 90, "attackRange": 108, "shotSpeed": 120, "shotRadius": 3,
+      "damage": 10, "telegraph": 0.7, "recovery": 0.9, "color": "#b0684a"
     }
   },
   "interruptStagger": 0.3,
-  "waves": [["walker", "walker"], ["walker", "walker", "walker"]],
+  "waves": [["walker", "walker"], ["walker", "walker", "shooter"]],
   "waveDelay": 1.5,
   "spawnDistance": 80,
   "palette": {
@@ -26,6 +30,7 @@
     "pillar": "#6d7480",
     "player": "#e8c170",
     "telegraph": "#ffffff",
+    "cast": "#ffd24a",
     "ui": "#f2e9d8"
   }
 }

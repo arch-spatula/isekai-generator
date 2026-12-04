@@ -105,6 +105,11 @@ func _build_over_fighters() -> void:
 	pass
 
 
+## Game: whether something of its own stops a shot on its way to `next`, and what that does to it.
+func stops_shot(_shot: Shot, _next: Vector2) -> bool:
+	return false
+
+
 func living_enemies() -> Array[ArenaEnemy]:
 	var living: Array[ArenaEnemy] = []
 	for enemy: ArenaEnemy in _enemies.get_children():

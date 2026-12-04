@@ -49,10 +49,65 @@ func _initialize() -> void:
 	await _ticks(5)
 	_check((current_scene as Arena).wave == 1 and not (current_scene as Arena).has_ended(), "a restart begins again")
 
+	await _check_facing(current_scene as Arena)
+	await _check_quiet_damage(current_scene as Arena)
+	await _check_shooter(current_scene as Arena)
+
 	for message in _failures:
 		printerr("FAIL: " + message)
 	print("smoke: %d failure(s)" % _failures.size())
 	quit(1 if _failures.size() > 0 else 0)
+
+
+## Alone in the middle of the room, with the wave logic switched off.
+func _clear(main: Arena) -> void:
+	main.set_physics_process(false)
+	for enemy in main.living_enemies():
+		enemy.free()
+	main.player.position = Vector2(160, 88)
+
+
+func _check_facing(main: Arena) -> void:
+	_clear(main)
+	Input.action_press("move_right")
+	Input.action_press("move_up")
+	await _ticks(4)
+	var diagonal := Vector2(1, -1).normalized()
+	_check(main.player.facing.is_equal_approx(diagonal), "two keys face the diagonal")
+	Input.action_release("move_up")
+	await _ticks(3)
+	_check(main.player.facing.is_equal_approx(diagonal), "letting go of one key first keeps it for a moment")
+	await _ticks(6)
+	_check(main.player.facing == Vector2.RIGHT, "holding the other key then turns")
+	Input.action_release("move_right")
+
+
+func _check_quiet_damage(main: Arena) -> void:
+	_clear(main)
+	var enemy := main.spawn_enemy("walker", Vector2(220, 88))
+	var at := enemy.position
+	enemy.hurt_quietly(10)
+	await _ticks(2)
+	_check(enemy.health == 20 and enemy.position == at and Engine.time_scale == 1.0, "quiet damage neither pushes nor freezes")
+	enemy.hurt_quietly(99)
+	_check(not enemy.is_alive(), "but it can kill")
+
+
+func _check_shooter(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	player.health = 100
+	var shooter := main.spawn_enemy("shooter", Vector2(230, 88))
+	while shooter.state != ArenaEnemy.State.TELEGRAPH:
+		await physics_frame
+	await create_timer(0.35).timeout
+	_check(absf(shooter.cast_fraction() - 0.5) < 0.1 and player.health == 100, "a bar fills while a shooter aims")
+	await create_timer(1.2).timeout
+	_check(player.health == 90 and shooter.position.x > 235.0, "the shot takes 10 and the shooter backs off, left %d at %s" % [player.health, shooter.position])
+	_clear(main)
+	var shot := Shot.spawn(main, Vector2(40, 88), Vector2.LEFT, main.balance.enemies.shooter)
+	await create_timer(0.4).timeout
+	_check(not is_instance_valid(shot), "a wall stops a shot")
 
 
 func _load() -> Arena:

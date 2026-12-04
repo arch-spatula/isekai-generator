@@ -2,6 +2,7 @@ class_name ArenaEnemy
 extends CharacterBody2D
 ## The enemy every game starts from: it walks up to the player around pillars, shows its attack area
 ## under a white outline, then strikes there. Hits flash it and push it back; a bar shows its health.
+## One with a `shotSpeed` keeps its distance and shoots instead; a bar over its head fills until the shot leaves.
 ## A game extends this with its own states, numbered from 100, and overrides the functions marked "Game:".
 
 enum State { CHASE, TELEGRAPH, RECOVER, STAGGER, DEAD }
@@ -17,6 +18,9 @@ const HEAD_ON := -0.5
 ## The detour ends once this many px toward the player are free.
 const CLEAR_STEP := 2.0
 const BAR_HEIGHT := 2.0
+const CAST_WIDTH := 22.0
+## The cast bar is white for this long before the shot.
+const CAST_WARN := 0.2
 
 var type: String
 var radius: float
@@ -73,6 +77,23 @@ func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH) 
 	_after_damage()
 
 
+## Damage that is not a direct hit: no push, spark, freeze or shake.
+func hurt_quietly(amount: int) -> void:
+	if not is_alive():
+		return
+	health = maxi(health - amount, 0)
+	_after_damage()
+
+
+func shoots() -> bool:
+	return _data.has("shotSpeed")
+
+
+## How far it is on the way to its shot, from 0 to 1.
+func cast_fraction() -> float:
+	return 1.0 - _timer / float(_data.telegraph) if shoots() and state == State.TELEGRAPH else 0.0
+
+
 func _after_damage() -> void:
 	_flash = FLASH_TIME
 	if health == 0:
@@ -91,13 +112,25 @@ func _widest_obstacle() -> float:
 	return Room.TILE
 
 
-## Game: whether it may start an attack from here.
+## Game: what it walks to, faces and attacks.
+func _target() -> Node2D:
+	return _main.player
+
+
+## Game: whether it may start an attack from here. A shooter also needs a line clear of walls.
 func _can_attack() -> bool:
-	return global_position.distance_to(_main.player.global_position) <= float(_data.attackRange)
+	if shoots():
+		var query := PhysicsRayQueryParameters2D.create(global_position, _target().global_position, 1)
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			return false
+	return global_position.distance_to(_target().global_position) <= float(_data.attackRange)
 
 
 ## Game: the attack itself, when the telegraph is over.
 func _strike() -> void:
+	if shoots():
+		Shot.spawn(_main, global_position, facing, _data)
+		return
 	_show_strike()
 	if _strike_reaches(_main.player.global_position, ArenaPlayer.RADIUS):
 		_main.player.take_hit(int(_data.damage))
@@ -112,8 +145,14 @@ func _strike_reaches(at: Vector2, target_radius: float) -> bool:
 
 
 ## Game: movement or turning in any state but CHASE. `velocity` starts at zero.
-func _act(_direction: Vector2, _distance: float, _delta: float) -> void:
-	pass
+## A shooter follows its target while it aims and backs off after the shot.
+func _act(direction: Vector2, distance: float, _delta: float) -> void:
+	if not shoots():
+		return
+	if state == State.TELEGRAPH:
+		facing = direction
+	elif state == State.RECOVER and distance < float(_data.keepDistance):
+		velocity = -direction * float(_data.moveSpeed)
 
 
 ## Game: what happens when the time of one of its own states is up. It must enter another state.
@@ -127,8 +166,8 @@ func _physics_process(delta: float) -> void:
 		if _flash <= 0.0:
 			queue_free()
 		return
-	var to_player := _main.player.global_position - global_position
-	var direction := to_player.normalized()
+	var to_target := _target().global_position - global_position
+	var direction := to_target.normalized()
 	velocity = Vector2.ZERO
 	if state == State.CHASE:
 		facing = direction
@@ -139,7 +178,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = _chase_velocity(direction, delta)
 	else:
-		_act(direction, to_player.length(), delta)
+		_act(direction, to_target.length(), delta)
 	if _knockback_left > 0.0:
 		velocity += _knockback * minf(_knockback_left / delta, 1.0)
 		_knockback_left -= delta
@@ -187,8 +226,11 @@ func _enter(next: int, duration: float) -> void:
 	_timer = duration
 
 
-## Game: the warning under the body, the body's color, what is drawn over the body, and more bars.
+## Game: the warning under the body, the body's color, and what is drawn over the body.
 func _draw_telegraph() -> void:
+	if shoots():
+		draw_line(Vector2.ZERO, facing * float(_data.attackRange), Color(_palette.telegraph, 0.2), 1.0)
+		return
 	MeleeSwing.draw_area(self, _data.attackRange, _data.attackDegrees, facing, Color(_palette.telegraph, 0.15))
 
 
@@ -201,8 +243,15 @@ func _draw_over(_body: Rect2) -> void:
 	pass
 
 
-func _draw_bars(top: float) -> void:
+## Game: more bars above this one. Returns the upper end of what was drawn.
+func _draw_bars(top: float) -> float:
 	_draw_bar(top, float(health) / max_health, Color(_palette.ui))
+	return top
+
+
+## Game: what the icons over its head show, as `StatusIcons.draw_row` takes them.
+func statuses() -> Array[Dictionary]:
+	return []
 
 
 func _draw() -> void:
@@ -213,7 +262,19 @@ func _draw() -> void:
 	_draw_over(body)
 	if state == State.TELEGRAPH:
 		draw_rect(body.grow(2.0), Color(_palette.telegraph), false, 1.0)
-	_draw_bars(-radius - 7.0)
+	var top := _draw_bars(-radius - 7.0)
+	if cast_fraction() > 0.0:
+		top -= 6.0
+		_draw_cast(top)
+	if is_alive():
+		StatusIcons.draw_row(self, top - 4.0, statuses())
+
+
+func _draw_cast(top: float) -> void:
+	var bar := Rect2(-CAST_WIDTH / 2.0, top, CAST_WIDTH, 3.0)
+	draw_rect(bar.grow(1.0), Color.BLACK)
+	var color := Color.WHITE if _timer <= CAST_WARN else Color(_palette.cast)
+	draw_rect(Rect2(bar.position, Vector2(CAST_WIDTH * cast_fraction(), 3.0)), color)
 
 
 func _draw_bar(y: float, fraction: float, color: Color) -> void:

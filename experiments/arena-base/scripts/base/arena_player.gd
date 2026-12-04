@@ -1,6 +1,6 @@
 class_name ArenaPlayer
 extends CharacterBody2D
-## The player every game starts from: four-way facing, a combo and a dodge with a wait.
+## The player every game starts from: eight-way facing, a combo and a dodge with a wait.
 ## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
 ## A game extends this with its own states, numbered from 100, and overrides the functions marked "Game:".
 
@@ -8,6 +8,8 @@ enum State { FREE, WINDUP, ACTIVE, RECOVERY, DODGE, DEAD }
 
 const RADIUS := 5.0
 const BUFFER_TIME := 0.2
+## Two keys are never let go in the same instant; for this long the one still held does not undo a diagonal.
+const DIAGONAL_GRACE := 0.08
 
 var facing: Vector2 = Vector2.RIGHT
 var health: int
@@ -26,6 +28,7 @@ var _buffered: String = ""
 var _buffer_left: float = 0.0
 var _invulnerable: float = 0.0
 var _dodge_wait: float = 0.0
+var _diagonal_left: float = 0.0
 var _step_velocity: Vector2 = Vector2.ZERO
 
 
@@ -114,6 +117,11 @@ func _is_stepping() -> bool:
 	return state == State.DODGE
 
 
+## Game: how fast the player walks in this state, as a part of the full speed. While it is above 0 they can turn.
+func _walk_scale() -> float:
+	return 1.0 if state == State.FREE else 0.0
+
+
 ## Game: the attack that comes next. The default walks through the combo.
 func _next_hit() -> Dictionary:
 	_combo_step += 1
@@ -146,16 +154,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_dodge_wait = maxf(_dodge_wait - delta, 0.0)
+	_diagonal_left = maxf(_diagonal_left - delta, 0.0)
 	_tick(delta)
 	if not is_alive():
 		return
 	var input := _move_input()
-	if state == State.FREE:
+	if _walk_scale() > 0.0:
 		_update_facing(input)
 	_use_buffer(input)
 	_buffer_left -= delta
-	if state == State.FREE:
-		velocity = input * float(_data.moveSpeed)
+	if _walk_scale() > 0.0:
+		velocity = input * float(_data.moveSpeed) * _walk_scale()
 	elif _is_stepping():
 		# The last tick covers only the time that is left, so the step ends where it was aimed.
 		velocity = _step_velocity * clampf(_timer / delta, 0.0, 1.0)
@@ -253,10 +262,12 @@ func _resolve_hit() -> void:
 func _update_facing(input: Vector2) -> void:
 	if input == Vector2.ZERO:
 		return
-	if absf(input.x) >= absf(input.y):
-		facing = Vector2(signf(input.x), 0.0)
-	else:
-		facing = Vector2(0.0, signf(input.y))
+	var wanted := Vector2.from_angle(snappedf(input.angle(), PI / 4.0)).round()
+	if wanted.x != 0.0 and wanted.y != 0.0:
+		_diagonal_left = DIAGONAL_GRACE
+	elif _diagonal_left > 0.0 and wanted.dot(facing) > 0.0:
+		return
+	facing = wanted.normalized()
 
 
 ## Game: the body's color, and anything drawn under the body.
