@@ -15,7 +15,7 @@ just install
 just shell
 ```
 
-개발 셸에는 Claude Code, Codex CLI, Node.js 24, npm, Bun, just, Godot 4.7, Python 3, Lua 5.1, LÖVE2D가 포함되어 있습니다. Claude Code 버전은 `flake.nix`에, 나머지 도구의 버전은 `flake.lock`에 고정됩니다. `just versions`로 주요 도구의 실제 버전을 확인할 수 있습니다. Lua와 LÖVE2D는 [이펙트 실험](experiments/love-vfx/README.md)에 사용합니다.
+개발 셸에는 Claude Code, Codex CLI, Node.js 24, npm, Bun, just, Godot 4.7, Python 3이 포함되어 있습니다. Claude Code 버전은 `flake.nix`에, 나머지 도구의 버전은 `flake.lock`에 고정됩니다. `just versions`로 주요 도구의 실제 버전을 확인할 수 있습니다.
 
 전역으로 설치된 Claude Code나 Codex 대신 저장소에 고정된 버전을 사용하려면 개발 셸 안에서 `claude` 또는 `codex`를 실행합니다. 셸에 진입하지 않고 바로 실행할 수도 있습니다.
 
