@@ -1,7 +1,7 @@
 # 결속술사 전투 방 (임시)
 
 [임시 명세](../../docs/spec/binder-combat-room.md)의 1~4단계 구현이다. 사슬로 적을 묶는 싸움이 재미있는지 해 보려고 만들었다.
-플레이로 검증한 뒤 슬롯으로 고정할 요소만 남길 예정이다. [최소 전투 방 템플릿](../godot-combat-room/README.md)을 복사해 시작했다.
+다른 게임이 복사해 쓸 토대도 여기 있다.
 
 ## 실행
 
@@ -70,5 +70,10 @@ godot --path .
 
 ## 출처
 
-- `assets/effects/impacts/hit-spark`는 PixelFX 커밋 `5294518ce7c72e48b6100a744596e0acf57f2826`에서 렌더했다. 라이선스는 `assets/effects/PIXELFX-LICENSE`(MIT)와 `PIXELFX-NOTICE.md`에 있다.
+- `assets/effects/impacts/hit-spark`는 PixelFX 커밋 `5294518ce7c72e48b6100a744596e0acf57f2826`에서 `node tools/render.mjs impacts/hit-spark --sheet --no-actor --seed 1 --out <dir>`로 렌더했다. 같은 명령으로 다시 렌더하면 바이트 단위로 같다. 라이선스는 `assets/effects/PIXELFX-LICENSE`(MIT)와 `PIXELFX-NOTICE.md`에 있다.
 - `tools/godot-parse-check.gd`는 [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios) 커밋 `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`에서 복사했다. 라이선스는 `tools/GODOT-PARSE-CHECK-LICENSE`(MIT)에 있다.
+
+## PixelFX를 쓸 때 주의할 것
+
+PixelFX 시트는 옆에서 본 그림이고 기준점이 발밑이다. 위에서 보는 화면에서는 약 20px 떠 보이므로 `EffectPlayer.spawn`의 `lift`로 내린다.
+근접 공격 시트는 판정보다 훨씬 길어서(창은 46px 판정에 약 118px 그림) 쓰지 않고, `melee_swing.gd`가 판정 범위를 그대로 그린다.
