@@ -1,11 +1,20 @@
 class_name ArenaHud
 extends Control
-## Health, the wave, an icon for the attack and one for the dodge, and the result.
+## Health, the wave, the skill icons and the result.
+## The icons are laid out like the keys: Z X C below and A S D F above, the upper row a little to the left. The
+## upper row lies over the bottom of the floor and fades while someone is under it.
 ## A game extends this and overrides the functions marked "Game:".
 
 const FONT_SIZE := 8
 const HEALTH_BAR := Rect2(4, 5, 100, 6)
-const ICON_TOP := 161.0
+const LOWER_TOP := 161.0
+const UPPER_TOP := 141.0
+const COLUMN := 44.0
+const LEFT := 4.0
+const LOWER_SHIFT := 10.0
+const KEY_PLACES := { "Z": Vector2(0, 1), "X": Vector2(1, 1), "C": Vector2(2, 1), "A": Vector2(0, 0), "S": Vector2(1, 0), "D": Vector2(2, 0), "F": Vector2(3, 0) }
+const FADED := 0.3
+const FADE_MARGIN := 6.0
 
 var _main: Arena
 var _palette: Dictionary
@@ -20,12 +29,15 @@ func setup(main: Arena, palette: Dictionary) -> void:
 	_color = Color(palette.ui)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_attack, 4, SkillIcon.draw_slash, "Z", palette.player)
-	_place(_dodge, 44, SkillIcon.draw_dodge, "X", palette.ui)
+	_place(_attack, "X", SkillIcon.draw_slash, palette.player)
+	_place(_dodge, "C", SkillIcon.draw_dodge, palette.ui)
 
 
-func _place(icon: SkillIcon, x: float, glyph: Callable, key: String, color: String) -> void:
-	icon.position = Vector2(x, ICON_TOP)
+## Puts the icon where its key is on the keyboard.
+func _place(icon: SkillIcon, key: String, glyph: Callable, color: String) -> void:
+	var place: Vector2 = KEY_PLACES[key]
+	var lower := place.y == 1
+	icon.position = Vector2(LEFT + place.x * COLUMN + (LOWER_SHIFT if lower else 0.0), LOWER_TOP if lower else UPPER_TOP)
 	icon.glyph = glyph
 	icon.key = key
 	icon.color = Color(color)
@@ -34,6 +46,7 @@ func _place(icon: SkillIcon, x: float, glyph: Callable, key: String, color: Stri
 
 func _process(_delta: float) -> void:
 	_update_icons()
+	_fade_icons()
 	queue_redraw()
 
 
@@ -42,6 +55,16 @@ func _update_icons() -> void:
 	_attack.show_state(true, 0.0, 0.0)
 	var dodge := _main.player.dodge_fraction()
 	_dodge.show_state(dodge >= 1.0, 1.0 - dodge, 0.0)
+
+
+func _fade_icons() -> void:
+	var bodies: Array[Vector2] = [_main.player.global_position]
+	for enemy in _main.living_enemies():
+		bodies.append(enemy.global_position)
+	var screen := get_viewport().canvas_transform
+	for icon: SkillIcon in get_children().filter(func(child: Node) -> bool: return child is SkillIcon):
+		var area := Rect2(icon.position, Vector2(COLUMN - 4.0, SkillIcon.SIDE)).grow(FADE_MARGIN)
+		icon.modulate.a = FADED if bodies.any(func(at: Vector2) -> bool: return area.has_point(screen * at)) else 1.0
 
 
 ## Game: more gauges and text at the top.
