@@ -29,8 +29,8 @@ func setup(main: Arena, palette: Dictionary) -> void:
 	_color = Color(palette.ui)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_attack, "Z", SkillIcon.draw_slash, palette.player)
-	_place(_dodge, "X", SkillIcon.draw_dodge, palette.ui)
+	_place(_attack, "X", SkillIcon.draw_slash, palette.player)
+	_place(_dodge, "C", SkillIcon.draw_dodge, palette.ui)
 
 
 ## Puts the icon where its key is on the keyboard.
