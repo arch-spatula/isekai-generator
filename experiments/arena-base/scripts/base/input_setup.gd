@@ -2,14 +2,16 @@ class_name InputSetup
 extends RefCounted
 ## Registers the input actions at startup, so project.godot carries no serialized events.
 ## Moving, attacking, dodging, pausing and restarting are the same in every game; skills are passed in.
+## The keyboard layout: arrow keys under the right hand; under the left, the lower row Z X C holds what is done
+## on reflex (attack, dodge, and the hero's own core move on C) and the row above, A S D F, the skills.
 
 const KEYS := {
-	"move_up": [KEY_W, KEY_UP],
-	"move_down": [KEY_S, KEY_DOWN],
-	"move_left": [KEY_A, KEY_LEFT],
-	"move_right": [KEY_D, KEY_RIGHT],
-	"attack": [KEY_J, KEY_Z],
-	"dodge": [KEY_K, KEY_X],
+	"move_up": [KEY_UP],
+	"move_down": [KEY_DOWN],
+	"move_left": [KEY_LEFT],
+	"move_right": [KEY_RIGHT],
+	"attack": [KEY_Z],
+	"dodge": [KEY_X],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_R],
 }
