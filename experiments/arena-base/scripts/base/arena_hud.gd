@@ -1,11 +1,15 @@
 class_name ArenaHud
 extends Control
-## Health, the wave, the skill icons and the result.
+## Health with its number, the wave, the skill icons and the result. The health bar is green when full, yellow at
+## half and red when nearly empty.
 ## The icons are laid out like the keys: Z X C below and A S D F above, the upper row a little to the left. The
 ## upper row lies over the bottom of the floor and fades while someone is under it.
 ## A game extends this and overrides the functions marked "Game:".
 
 const FONT_SIZE := 8
+const HEALTH_FULL := Color("#6fdc7a")
+const HEALTH_HALF := Color("#f2c94c")
+const HEALTH_LOW := Color("#e0503f")
 const HEALTH_BAR := Rect2(4, 5, 100, 6)
 const LOWER_TOP := 161.0
 const UPPER_TOP := 141.0
@@ -75,15 +79,22 @@ func _draw_more() -> void:
 func _draw() -> void:
 	var player := _main.player
 	var start_health := float(_main.balance.player.maxHealth)
-	_bar(HEALTH_BAR, player.health / start_health, _color)
+	_bar(HEALTH_BAR, player.health / start_health, health_color(float(player.health) / player.max_health))
 	var kept := HEALTH_BAR.size.x * player.max_health / start_health
 	draw_rect(Rect2(HEALTH_BAR.position + Vector2(kept, 0), Vector2(HEALTH_BAR.size.x - kept, HEALTH_BAR.size.y)), Color("#5a2430"))
-	_text(Vector2(112, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
+	_text(Vector2(HEALTH_BAR.end.x + 4.0, 12), str(player.health))
+	_text(Vector2(136, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
 	_draw_more()
 	if _main.has_ended():
 		var title := "CLEAR  %.1fs" % _main.elapsed if _main.result == Arena.Result.CLEAR else "DOWN"
 		draw_rect(Rect2(0, 76, size.x, 28), Color(0.0, 0.0, 0.0, 0.7))
 		draw_string(get_theme_default_font(), Vector2(0, 94), title + "   R: restart", HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, _color)
+
+
+## Red when `fraction` is 0, yellow at a half, green at 1, and blended in between.
+static func health_color(fraction: float) -> Color:
+	fraction = clampf(fraction, 0.0, 1.0)
+	return HEALTH_LOW.lerp(HEALTH_HALF, fraction * 2.0) if fraction < 0.5 else HEALTH_HALF.lerp(HEALTH_FULL, fraction * 2.0 - 1.0)
 
 
 func _bar(bar: Rect2, fraction: float, color: Color) -> void:
