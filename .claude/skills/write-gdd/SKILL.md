@@ -6,7 +6,7 @@ allowed-tools: Bash(bun scripts/attribute-facts.ts:*), Bash(bun scripts/sample-v
 
 # GDD 작성
 
-계약: `docs/ADR/2026-11-28-minimal-gdd-agent.md`, `docs/ADR/2026-11-28-gdd-namer.md`.
+계약: `docs/ADR/2026-11-28-minimal-gdd-agent.md`, `docs/ADR/2026-11-28-gdd-namer.md`, `docs/ADR/2026-12-09-class-from-role.md`.
 `gdd-writer`가 일생에서 GDD 초안을 짜고, `gdd-namer`가 설계는 그대로 둔 채 이름만 판타지 어휘로 바꾼다. 이 스킬은 입력을 준비하고 두 에이전트를 차례로 부른다.
 
 이 스킬과 두 에이전트 파일에 설계 규칙을 더하지 않는다. 지시문을 바꾸려면 같은 명식에서 바꾸기 전과 후로 GDD를 다시 생성하고 사용자가 판정해야 한다(ADR).
@@ -25,7 +25,7 @@ bun scripts/attribute-facts.ts <디렉터리> > <디렉터리>/attribute-facts.t
 bun scripts/sample-vocabulary.ts <디렉터리>
 ```
 
-두 번째 명령은 장르 어휘 풀(`data/vocabulary/fantasy-ko.json`)에서 분류마다 몇 개씩 뽑아 `<디렉터리>/vocabulary-sample.txt`에 쓰고, 시드를 파일 머리에 남긴다.
+두 번째 명령은 장르 어휘 풀(`data/vocabulary/fantasy-ko.json`)에서 분류마다 몇 개씩 뽑아 `<디렉터리>/vocabulary-sample.txt`에 쓰고, 같은 시드로 클래스만 12개 뽑아 `<디렉터리>/class-examples.txt`에 쓴다. 두 파일 모두 시드를 머리에 남긴다. `class-examples.txt`는 `gdd-writer`가, `vocabulary-sample.txt`는 `gdd-namer`가 읽는다.
 
 ## 3. 초안
 

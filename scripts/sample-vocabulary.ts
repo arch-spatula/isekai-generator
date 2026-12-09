@@ -1,7 +1,8 @@
 /**
  * 장르 어휘 풀(`data/vocabulary/fantasy-ko.json`)에서 분류마다 몇 개씩 뽑아 차트 디렉터리의 `vocabulary-sample.txt`에 쓴다.
+ * 같은 시드로 클래스만 더 많이 뽑아 gdd-writer가 읽는 `class-examples.txt`에도 쓴다.
  * 같은 시드는 같은 결과를 낸다. 시드를 주지 않으면 새로 정하고 파일 머리에 남긴다.
- * 계약: docs/ADR/2026-11-28-gdd-namer.md
+ * 계약: docs/ADR/2026-11-28-gdd-namer.md, 클래스 예시는 docs/ADR/2026-12-09-class-from-role.md
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -39,6 +40,17 @@ export function formatSample(sample: Record<string, string[]>, seed: number): st
   return `${lines.join('\n')}\n`
 }
 
+export const CLASS_EXAMPLE_COUNT = 12
+
+/** 풀의 클래스 분류에서만 `count`개를 뽑는다 */
+export function sampleClasses(pool: VocabularyPool, seed: number, count: number): string[] {
+  return sampleVocabulary({ categories: { 클래스: pool.categories['클래스'] ?? [] } }, seed, count)['클래스']
+}
+
+export function formatClassExamples(classes: string[], seed: number): string {
+  return `# 판타지 RPG 클래스 예시 (시드 ${seed}, 고르지 않아도 된다)\n${classes.join(', ')}\n`
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2)
   const option = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1]
@@ -51,4 +63,5 @@ if (import.meta.main) {
   const count = Number(option('count') ?? 4)
   const pool = JSON.parse(readFileSync(join(import.meta.dir, '..', 'data', 'vocabulary', 'fantasy-ko.json'), 'utf8')) as VocabularyPool
   writeFileSync(join(dir, 'vocabulary-sample.txt'), formatSample(sampleVocabulary(pool, seed, count), seed))
+  writeFileSync(join(dir, 'class-examples.txt'), formatClassExamples(sampleClasses(pool, seed, CLASS_EXAMPLE_COUNT), seed))
 }

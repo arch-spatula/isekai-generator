@@ -21,14 +21,33 @@ test('세 체계의 기운 사실을 차트 명칭 없이 계산한다', () => {
     '삶의 중심 둘레의 결: 길한 기운 3 · 거친 기운 2',
     '길한 별: 힘을 얻음 1 · 힘을 잃음 1',
     '거친 별: 힘을 얻음 0 · 힘을 잃음 0',
+    '중심 기운과의 관계 (여덟 자리 수)',
+    '주인공 자신의 기운: 불 2',
+    '주인공을 낳고 돕는 기운: 나무 2',
+    '주인공이 낳아 내보내는 기운: 흙 2',
+    '주인공이 다루고 이기는 기운: 쇠 1',
+    '주인공을 누르고 단련하는 기운: 물 1',
   ].join('\n'))
   expect(chartNameErrors(attributeFacts(texts))).toEqual([])
+})
+
+// 요구(#149): 클래스를 생업이 아니라 그 사람 자신의 기운과 관계에서 정하도록, 중심 기운 기준의 관계를 낸다.
+// 기대값은 상생(나무→불→흙→쇠→물)과 상극(나무→흙→물→불→쇠→나무)을 손으로 따라가 fixture 오행 분포에서 옮겼다.
+test('중심 기운이 바뀌면 관계도 그 기운을 기준으로 다시 센다', () => {
+  const saju = texts.saju.replace(/^일간: .*$/m, '일간: 庚 (金, 陽)')
+  expect(attributeFacts({ ...texts, saju }).split('\n').slice(-5)).toEqual([
+    '주인공 자신의 기운: 쇠 1',
+    '주인공을 낳고 돕는 기운: 흙 2',
+    '주인공이 낳아 내보내는 기운: 물 1',
+    '주인공이 다루고 이기는 기운: 나무 2',
+    '주인공을 누르고 단련하는 기운: 불 2',
+  ])
 })
 
 // 길한 별·거친 별은 사실 파일의 섹트 소속 줄이 정한 이름을 따른다. 품위 이름이 둘 이상이어도 한 번만 센다.
 test('품위는 섹트 소속 줄이 길성·흉성으로 정한 별만 센다', () => {
   const natal = texts.natal.replace('  Mars in Leo: 없음', '  Mars in Leo: 폴·데트리먼트').replace('  Saturn in Gemini: 없음', '  Saturn in Gemini: 엑잘테이션')
-  expect(attributeFacts({ ...texts, natal }).split('\n').at(-1)).toBe('거친 별: 힘을 얻음 1 · 힘을 잃음 1')
+  expect(attributeFacts({ ...texts, natal }).split('\n').find((line) => line.startsWith('거친 별'))).toBe('거친 별: 힘을 얻음 1 · 힘을 잃음 1')
 })
 
 test('필요한 줄이 없으면 어느 파일의 무엇이 없는지 알린다', () => {
