@@ -88,6 +88,32 @@ func _actions() -> Array[String]:
 	return ["attack", "dodge"]
 
 
+## The enemy an attack that reaches `reach` px is turned to, or null: of those within `aimDegrees` to either side
+## of the facing and not behind a wall, the one that needs the least turning.
+func aimed_enemy(reach: float) -> ArenaEnemy:
+	if not _data.has("aimDegrees"):
+		return null
+	var best: ArenaEnemy = null
+	var least := deg_to_rad(_data.aimDegrees) + 0.001
+	for enemy in _main.living_enemies():
+		var offset := enemy.global_position - global_position
+		var angle := absf(facing.angle_to(offset))
+		if angle < least and offset.length() <= reach + enemy.radius and _sees(enemy.global_position):
+			best = enemy
+			least = angle
+	return best
+
+
+## The direction of such an attack. Without `aimDegrees` in the player's data it is always the facing.
+func aim(reach: float) -> Vector2:
+	var enemy := aimed_enemy(reach)
+	return facing if enemy == null else (enemy.global_position - global_position).normalized()
+
+
+func _sees(at: Vector2) -> bool:
+	return get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, at, 1)).is_empty()
+
+
 ## Game: its own timers, every tick.
 func _tick(_delta: float) -> void:
 	pass
@@ -138,7 +164,10 @@ func _swing_color() -> Color:
 
 
 func _hit_enemy(enemy: ArenaEnemy, damage: int) -> void:
-	enemy.hurt(damage, global_position, _hit.interrupts)
+	if enemy.blocks(global_position):
+		enemy.show_block(global_position)
+	else:
+		enemy.hurt(damage, global_position, _hit.interrupts)
 
 
 func _after_swing(_struck: Array[ArenaEnemy]) -> void:
@@ -248,12 +277,19 @@ func _enter(next: int, duration: float) -> void:
 	_timer = duration
 
 
+## A hit with a `width` is a thrust, one with `arcDegrees` a swing.
 func _resolve_hit() -> void:
-	MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, facing, _swing_color())
+	var direction := aim(_hit.range)
+	var thrusts := _hit.has("width")
+	if thrusts:
+		Thrust.spawn(_main.effects, global_position, _hit.range, _hit.width, direction, _swing_color())
+	else:
+		MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, direction, _swing_color())
 	var damage := roundi(float(_hit.damage) * _damage_scale())
 	var struck: Array[ArenaEnemy] = []
 	for enemy in _main.living_enemies():
-		if MeleeSwing.reaches(_hit.range, _hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
+		var offset := enemy.global_position - global_position
+		if Thrust.reaches(_hit.range, _hit.width, direction, offset, enemy.radius) if thrusts else MeleeSwing.reaches(_hit.range, _hit.arcDegrees, direction, offset, enemy.radius):
 			_hit_enemy(enemy, damage)
 			struck.append(enemy)
 	_after_swing(struck)

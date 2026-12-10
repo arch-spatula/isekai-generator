@@ -3,6 +3,9 @@ extends CharacterBody2D
 ## The enemy every game starts from: it walks up to the player around pillars, shows its attack area
 ## under a white outline, then strikes there. Hits flash it and push it back; a bar shows its health.
 ## One with a `shotSpeed` keeps its distance and shoots instead; a bar over its head fills until the shot leaves.
+## One with `guardDegrees` raises a shield over that much of its front: the player's direct hits from there only
+## nudge it and light the shield up. The shield is down while it is in any state but CHASE and TELEGRAPH, and for a
+## while after `lower_guard()`. One with `turnDegrees` turns only that fast and attacks once it nearly faces its target.
 ## A game extends this with its own states, numbered from 100, and overrides the functions marked "Game:".
 
 enum State { CHASE, TELEGRAPH, RECOVER, STAGGER, DEAD }
@@ -21,6 +24,10 @@ const BAR_HEIGHT := 2.0
 const CAST_WIDTH := 22.0
 ## The cast bar is white for this long before the shot.
 const CAST_WARN := 0.2
+const BLOCKED_PUSH := 3.0
+const BLOCK_SHOW := 0.25
+## One that turns slowly attacks once it faces its target this closely, in degrees.
+const AIM := 20.0
 
 var type: String
 var radius: float
@@ -38,6 +45,10 @@ var _knockback: Vector2 = Vector2.ZERO
 var _knockback_left: float = 0.0
 var _detour: Vector2 = Vector2.ZERO
 var _detour_left: float = 0.0
+var _block_show: float = 0.0
+var _guard_down: float = 0.0
+## Where it looked before this tick; only used by one that turns slowly.
+var _looked: Vector2 = Vector2.LEFT
 
 
 func setup(main: Arena, enemy_type: String, balance: Dictionary) -> void:
@@ -85,6 +96,27 @@ func hurt_quietly(amount: int) -> void:
 	_after_damage()
 
 
+func is_guarding() -> bool:
+	return _data.has("guardDegrees") and _guard_down <= 0.0 and state in [State.CHASE, State.TELEGRAPH]
+
+
+## Whether a direct hit coming from `from` is caught by the shield.
+func blocks(from: Vector2) -> bool:
+	return is_guarding() and absf(facing.angle_to(from - global_position)) <= deg_to_rad(_data.guardDegrees) / 2.0
+
+
+## A blocked hit: the shield lights up instead of a spark, and the enemy is only nudged back.
+func show_block(from: Vector2) -> void:
+	_knockback = (global_position - from).normalized() * BLOCKED_PUSH / KNOCKBACK_TIME
+	_knockback_left = KNOCKBACK_TIME
+	_block_show = BLOCK_SHOW
+
+
+## Takes the shield down for `duration` seconds.
+func lower_guard(duration: float) -> void:
+	_guard_down = duration
+
+
 func shoots() -> bool:
 	return _data.has("shotSpeed")
 
@@ -119,6 +151,8 @@ func _target() -> Node2D:
 
 ## Game: whether it may start an attack from here. A shooter also needs a line clear of walls.
 func _can_attack() -> bool:
+	if _data.has("turnDegrees") and absf(_looked.angle_to(_target().global_position - global_position)) > deg_to_rad(AIM):
+		return false
 	if shoots():
 		var query := PhysicsRayQueryParameters2D.create(global_position, _target().global_position, 1)
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
@@ -161,6 +195,9 @@ func _finish_state(_finished: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_block_show = maxf(_block_show - delta, 0.0)
+	_guard_down = maxf(_guard_down - delta, 0.0)
+	_looked = facing
 	_flash = maxf(_flash - delta, 0.0)
 	if not is_alive():
 		if _flash <= 0.0:
@@ -188,7 +225,17 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	if state != State.CHASE and _timer <= 0.0:
 		_advance()
+	if _data.has("turnDegrees"):
+		_turn_slowly(deg_to_rad(_data.turnDegrees) * delta)
 	queue_redraw()
+
+
+## Takes back the instant turn above and goes only `most` of the way.
+func _turn_slowly(most: float) -> void:
+	var wanted := facing
+	facing = _looked
+	if state == State.CHASE:
+		facing = _looked.rotated(clampf(_looked.angle_to(wanted), -most, most))
 
 
 func _chase_velocity(direction: Vector2, delta: float) -> Vector2:
@@ -260,6 +307,8 @@ func _draw() -> void:
 	var body := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 	draw_rect(body, Color.WHITE if _flash > 0.0 else _body_color())
 	_draw_over(body)
+	if is_guarding():
+		_draw_guard()
 	if state == State.TELEGRAPH:
 		draw_rect(body.grow(2.0), Color(_palette.telegraph), false, 1.0)
 	var top := _draw_bars(-radius - 7.0)
@@ -268,6 +317,13 @@ func _draw() -> void:
 		_draw_cast(top)
 	if is_alive():
 		StatusIcons.draw_row(self, top - 4.0, statuses())
+
+
+func _draw_guard() -> void:
+	var half := deg_to_rad(_data.guardDegrees) / 2.0
+	var shown := _block_show > 0.0
+	var color := Color.WHITE if shown else Color(_palette.get("guard", "#dfe6f0"))
+	draw_arc(Vector2.ZERO, radius + 4.0, facing.angle() - half, facing.angle() + half, 12, color, 4.0 if shown else 2.0)
 
 
 func _draw_cast(top: float) -> void:

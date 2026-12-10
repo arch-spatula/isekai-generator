@@ -42,7 +42,7 @@ godot --headless --path . --import
 godot --headless --path . -s res://tests/smoke_test.gd
 ```
 
-1. `data/balance.json`의 값을 바꾼다.
+1. `data/balance.json`의 값을 바꾼다. 쏘는 적(`shotSpeed`), 방패를 든 적(`guardDegrees`, `turnDegrees`), 찌르기(연타의 `width`), 조준 보정(플레이어의 `aimDegrees`)은 값만 넣으면 된다.
 2. `Arena`, `ArenaPlayer`, `ArenaEnemy`, `ArenaHud`를 잇는 클래스를 `scripts/game/`에 만들고, `scenes/main.tscn`이 새 `Arena`를 쓰게 한다. 바꿀 수 있는 함수에는 `Game:`이라고 적혀 있다.
 3. 먼저 `scripts/game/`에서 해결해 보고, 어색하게 돌아가야 하면 복사한 `scripts/base/`를 고친다. 무엇을 왜 고쳤는지 적어 두면 이 토대를 고칠 근거가 된다.
 

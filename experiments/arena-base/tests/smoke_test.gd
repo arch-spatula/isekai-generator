@@ -52,6 +52,9 @@ func _initialize() -> void:
 	await _check_facing(current_scene as Arena)
 	await _check_quiet_damage(current_scene as Arena)
 	await _check_shooter(current_scene as Arena)
+	await _check_aim_and_thrust(current_scene as Arena)
+	await _check_guard(current_scene as Arena)
+	_check_health_colour()
 
 	for message in _failures:
 		printerr("FAIL: " + message)
@@ -108,6 +111,83 @@ func _check_shooter(main: Arena) -> void:
 	var shot := Shot.spawn(main, Vector2(40, 88), Vector2.LEFT, main.balance.enemies.shooter)
 	await create_timer(0.4).timeout
 	_check(not is_instance_valid(shot), "a wall stops a shot")
+
+
+## A walker that stands still where it is put.
+func _still(main: Arena, at: Vector2) -> ArenaEnemy:
+	var enemy := main.spawn_enemy("walker", at)
+	enemy.set_physics_process(false)
+	enemy.health = 1000
+	return enemy
+
+
+func _swing(main: Arena) -> void:
+	main.player.press("attack")
+	while main.player.state == ArenaPlayer.State.FREE:
+		await physics_frame
+	while main.player.state != ArenaPlayer.State.FREE:
+		await physics_frame
+
+
+func _check_aim_and_thrust(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	player.facing = Vector2.RIGHT
+	var aside := _still(main, player.position + Vector2.from_angle(deg_to_rad(20)) * 30.0)
+	_check(player.aim(40.0) == Vector2.RIGHT, "without aimDegrees the attack goes where the player faces")
+	player._data.aimDegrees = 22.5
+	_check(player.aim(40.0).is_equal_approx(Vector2.from_angle(deg_to_rad(20))), "with aimDegrees it turns to an enemy within that angle")
+	aside.position = player.position + Vector2.from_angle(deg_to_rad(30)) * 30.0
+	_check(player.aim(40.0) == Vector2.RIGHT, "but not to one further aside")
+	player._data.erase("aimDegrees")
+	aside.free()
+	var hit: Dictionary = main.balance.combo[0].duplicate()
+	hit.erase("arcDegrees")
+	hit.range = 50
+	hit.width = 10
+	var combo: Array = main.balance.combo
+	var saved: Dictionary = combo[0]
+	combo[0] = hit
+	var inside := _still(main, player.position + Vector2(44, 9))
+	var outside := _still(main, player.position + Vector2(30, 11))
+	await _swing(main)
+	combo[0] = saved
+	_check(inside.health < 1000 and outside.health == 1000, "a hit with a width is a thrust: a band, not an arc")
+
+
+func _check_guard(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	player.facing = Vector2.RIGHT
+	var guard := _still(main, player.position + Vector2(24, 0))
+	guard._data = guard._data.duplicate()
+	guard._data.guardDegrees = 120
+	guard._data.turnDegrees = 90
+	guard._enter(ArenaEnemy.State.CHASE, 0.0)
+	guard.facing = Vector2.LEFT
+	await _swing(main)
+	_check(guard.health == 1000 and guard._block_show > 0.0, "a raised shield catches a hit from the front")
+	guard.facing = Vector2.RIGHT
+	await _swing(main)
+	_check(guard.health < 1000, "but not from behind")
+	var before := guard.health
+	guard.facing = Vector2.LEFT
+	guard.lower_guard(1.0)
+	await _swing(main)
+	_check(guard.health < before, "nor while it is lowered")
+	guard.lower_guard(0.0)
+	guard._enter(ArenaEnemy.State.CHASE, 0.0)
+	guard.facing = Vector2.DOWN
+	guard.set_physics_process(true)
+	await physics_frame
+	await physics_frame
+	var turned := rad_to_deg(Vector2.DOWN.angle_to(guard.facing))
+	_check(absf(turned) > 0.5 and absf(turned) < 4.0, "it turns at turnDegrees a second, turned %.1f in two ticks" % turned)
+	guard.free()
+
+
+func _check_health_colour() -> void:
+	_check(ArenaHud.health_color(1.0).is_equal_approx(ArenaHud.HEALTH_FULL) and ArenaHud.health_color(0.5).is_equal_approx(ArenaHud.HEALTH_HALF) and ArenaHud.health_color(0.0).is_equal_approx(ArenaHud.HEALTH_LOW), "the health bar is green when full, yellow at half and red when empty")
 
 
 func _load() -> Arena:
