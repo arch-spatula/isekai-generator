@@ -78,6 +78,11 @@ func _draw() -> void:
 	_bar(HEALTH_BAR, player.health / start_health, _color)
 	var kept := HEALTH_BAR.size.x * player.max_health / start_health
 	draw_rect(Rect2(HEALTH_BAR.position + Vector2(kept, 0), Vector2(HEALTH_BAR.size.x - kept, HEALTH_BAR.size.y)), Color("#5a2430"))
+	if player.heal_flash() > 0.0:
+		# The part that just came back glows green and fades.
+		var from := HEALTH_BAR.size.x * (player.health - player.last_heal) / start_health
+		var width := HEALTH_BAR.size.x * player.last_heal / start_health
+		draw_rect(Rect2(HEALTH_BAR.position + Vector2(from, 0), Vector2(width, HEALTH_BAR.size.y)), Color(ArenaPlayer.HEAL_COLOR, player.heal_flash()))
 	_text(Vector2(112, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
 	_draw_more()
 	if _main.has_ended():
