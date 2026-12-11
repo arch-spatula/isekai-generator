@@ -63,9 +63,11 @@ func is_alive() -> bool:
 
 
 ## A landed hit: takes health, pushes `push` px away from `from`, and with `interrupts` breaks a telegraph.
-func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH) -> void:
+## Its number shows over the enemy, larger for a critical one.
+func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH, critical: bool = false) -> void:
 	if not is_alive():
 		return
+	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -radius - 2.0), damage, critical, Color(_palette.ui))
 	health = maxi(health - damage, 0)
 	var away := (global_position - from).normalized()
 	if not _is_rooted():
@@ -77,12 +79,17 @@ func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH) 
 	_after_damage()
 
 
-## Damage that is not a direct hit: no push, spark, freeze or shake.
+## Damage that is not a direct hit: no push, spark, freeze, shake or number.
 func hurt_quietly(amount: int) -> void:
 	if not is_alive():
 		return
 	health = maxi(health - amount, 0)
 	_after_damage()
+
+
+## This attack's damage, rolled by the enemy's `spread` and `critChance`: { amount, critical }.
+func roll_damage() -> Dictionary:
+	return DamageRoll.roll(float(_data.damage), _data)
 
 
 func shoots() -> bool:
@@ -128,12 +135,15 @@ func _can_attack() -> bool:
 
 ## Game: the attack itself, when the telegraph is over.
 func _strike() -> void:
+	var hit := roll_damage()
 	if shoots():
-		Shot.spawn(_main, global_position, facing, _data)
+		var shot := Shot.spawn(_main, global_position, facing, _data)
+		shot.damage = hit.amount
+		shot.critical = hit.critical
 		return
 	_show_strike()
 	if _strike_reaches(_main.player.global_position, ArenaPlayer.RADIUS):
-		_main.player.take_hit(int(_data.damage))
+		_main.player.take_hit(hit.amount, hit.critical)
 
 
 func _show_strike() -> void:

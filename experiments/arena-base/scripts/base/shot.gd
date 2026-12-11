@@ -8,6 +8,7 @@ const LIFETIME := 3.0
 var velocity: Vector2
 var damage: int
 var radius: float
+var critical: bool = false
 
 var _main: Arena
 var _color: Color
@@ -37,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0 or _main.room.is_wall(position):
 		queue_free()
 	elif _main.player.global_position.distance_to(position) <= radius + ArenaPlayer.RADIUS and _main.player.can_be_hit():
-		_main.player.take_hit(damage)
+		_main.player.take_hit(damage, critical)
 		queue_free()
 
 

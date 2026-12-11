@@ -62,9 +62,11 @@ func can_be_hit() -> bool:
 	return is_alive() and _invulnerable <= 0.0
 
 
-func take_hit(amount: int) -> void:
+## A landed hit; the number shows over the player, larger for a critical one.
+func take_hit(amount: int, critical: bool = false) -> void:
 	if not can_be_hit():
 		return
+	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -RADIUS - 2.0), amount, critical, Color(_main.balance.palette.hurt))
 	health = maxi(health - amount, 0)
 	_invulnerable = _data.hurtInvulnerable
 	_main.shake()
@@ -122,6 +124,11 @@ func _walk_scale() -> float:
 	return 1.0 if state == State.FREE else 0.0
 
 
+## This hit's damage, rolled by the player's `spread` and `critChance`: { amount, critical }.
+func roll_damage(base: float) -> Dictionary:
+	return DamageRoll.roll(base, _data)
+
+
 ## Game: the attack that comes next. The default walks through the combo.
 func _next_hit() -> Dictionary:
 	_combo_step += 1
@@ -137,8 +144,8 @@ func _swing_color() -> Color:
 	return _color.lightened(0.5)
 
 
-func _hit_enemy(enemy: ArenaEnemy, damage: int) -> void:
-	enemy.hurt(damage, global_position, _hit.interrupts)
+func _hit_enemy(enemy: ArenaEnemy, damage: int, critical: bool) -> void:
+	enemy.hurt(damage, global_position, _hit.interrupts, ArenaEnemy.HIT_PUSH, critical)
 
 
 func _after_swing(_struck: Array[ArenaEnemy]) -> void:
@@ -250,11 +257,12 @@ func _enter(next: int, duration: float) -> void:
 
 func _resolve_hit() -> void:
 	MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, facing, _swing_color())
-	var damage := roundi(float(_hit.damage) * _damage_scale())
 	var struck: Array[ArenaEnemy] = []
 	for enemy in _main.living_enemies():
 		if MeleeSwing.reaches(_hit.range, _hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
-			_hit_enemy(enemy, damage)
+			# Each enemy struck gets its own roll.
+			var hit := roll_damage(float(_hit.damage) * _damage_scale())
+			_hit_enemy(enemy, hit.amount, hit.critical)
 			struck.append(enemy)
 	_after_swing(struck)
 
