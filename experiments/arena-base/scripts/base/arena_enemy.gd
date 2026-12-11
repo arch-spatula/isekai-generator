@@ -63,11 +63,11 @@ func is_alive() -> bool:
 
 
 ## A landed hit: takes health, pushes `push` px away from `from`, and with `interrupts` breaks a telegraph.
-## Its number shows over the enemy, larger for a critical one.
-func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH, critical: bool = false) -> void:
+## Its number shows over the enemy in the look of its `damage_type`, larger for a critical one.
+func hurt(damage: int, from: Vector2, interrupts: bool, push: float = HIT_PUSH, critical: bool = false, damage_type: String = "physical") -> void:
 	if not is_alive():
 		return
-	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -radius - 2.0), damage, critical, Color(_palette.ui))
+	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -radius - 2.0), damage, critical, damage_type)
 	health = maxi(health - damage, 0)
 	var away := (global_position - from).normalized()
 	if not _is_rooted():
@@ -90,6 +90,11 @@ func hurt_quietly(amount: int) -> void:
 ## This attack's damage, rolled by the enemy's `spread` and `critChance`: { amount, critical }.
 func roll_damage() -> Dictionary:
 	return DamageRoll.roll(float(_data.damage), _data)
+
+
+## The enemy's `damageType`, "physical" when not given.
+func damage_type() -> String:
+	return _data.get("damageType", "physical")
 
 
 func shoots() -> bool:
@@ -143,7 +148,7 @@ func _strike() -> void:
 		return
 	_show_strike()
 	if _strike_reaches(_main.player.global_position, ArenaPlayer.RADIUS):
-		_main.player.take_hit(hit.amount, hit.critical)
+		_main.player.take_hit(hit.amount, hit.critical, damage_type())
 
 
 func _show_strike() -> void:

@@ -55,6 +55,7 @@ func _initialize() -> void:
 	_check_rolls()
 	await _check_numbers(current_scene as Arena)
 	await _check_sounds(current_scene as Arena)
+	await _check_heal(current_scene as Arena)
 
 	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
 	current_scene.free()
@@ -144,8 +145,16 @@ func _check_numbers(main: Arena) -> void:
 	enemy.hurt(7, main.player.position, false)
 	enemy.hurt(15, main.player.position, false, ArenaEnemy.HIT_PUSH, true)
 	main.player.take_hit(4)
-	var texts: Array = main.effects.get_children().filter(func(node: Node) -> bool: return node is DamageNumber).map(func(number: DamageNumber) -> String: return number._text)
-	_check(texts.has("7") and texts.has("15!") and texts.has("4"), "hits show numbers, a critical one with !, got %s" % [texts])
+	var texts: Array = _numbers(main).map(func(number: DamageNumber) -> String: return number.text)
+	_check(texts.has("7") and texts.has("15!") and texts.has("-4"), "hits show numbers, a critical one with ! and one taken with -, got %s" % [texts])
+	_check(["physical", "magic", "fire", "ice", "poison", "bleed"].all(func(type: String) -> bool: return DamageNumber.styles.has(type)), "six damage types have a look")
+	enemy.hurt(3, main.player.position, false, ArenaEnemy.HIT_PUSH, false, "fire")
+	_check(_numbers(main).any(func(number: DamageNumber) -> bool: return number.text == "3" and number.damage_type == "fire"), "a hit shows in its damage type")
+	main.player.health = 100
+	await create_timer(0.6).timeout
+	var shot := Shot.spawn(main, main.player.position + Vector2(30, 0), Vector2.LEFT, main.balance.enemies.shooter.merged({ "damageType": "ice" }))
+	await create_timer(0.4).timeout
+	_check(not is_instance_valid(shot) and _numbers(main).any(func(number: DamageNumber) -> bool: return number.text == "-10" and number.damage_type == "ice"), "a shot carries its enemy's damage type to the player")
 	await create_timer(1.0).timeout
 	_check(main.effects.get_children().all(func(node: Node) -> bool: return not node is DamageNumber), "and the numbers fade away")
 
@@ -172,6 +181,24 @@ func _check_sounds(main: Arena) -> void:
 	await create_timer(0.4).timeout
 	main.balance.player.erase("critChance")
 	_check(sfx.has_played("crit"), "a critical hit has its own sound")
+
+
+func _check_heal(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	player.health = player.max_health - 20
+	player.heal(40)
+	_check(player.health == player.max_health and player.last_heal == 20 and player.heal_flash() > 0.9, "a heal fills up to the top and remembers it gave 20")
+	_check(_numbers(main).any(func(number: DamageNumber) -> bool: return number.text == "+20" and number.damage_type == "heal"), "and shows +20, not +40")
+	var before := _numbers(main).size()
+	player.heal(10)
+	_check(_numbers(main).size() == before and player.last_heal == 20, "a heal at full health shows nothing")
+	await create_timer(0.7).timeout
+	_check(player.heal_flash() == 0.0, "the glow fades")
+
+
+func _numbers(main: Arena) -> Array:
+	return main.effects.get_children().filter(func(node: Node) -> bool: return node is DamageNumber)
 
 
 func _load() -> Arena:

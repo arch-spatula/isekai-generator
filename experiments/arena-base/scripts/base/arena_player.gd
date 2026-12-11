@@ -10,11 +10,15 @@ const RADIUS := 5.0
 const BUFFER_TIME := 0.2
 ## Two keys are never let go in the same instant; for this long the one still held does not undo a diagonal.
 const DIAGONAL_GRACE := 0.08
+const HEAL_FLASH_TIME := 0.6
+const HEAL_COLOR := Color("#7dff8a")
 
 var facing: Vector2 = Vector2.RIGHT
 var health: int
 var max_health: int
 var state: int = State.FREE
+## How much the last heal gave.
+var last_heal: int = 0
 
 var _main: Arena
 var _data: Dictionary
@@ -30,6 +34,7 @@ var _invulnerable: float = 0.0
 var _dodge_wait: float = 0.0
 var _diagonal_left: float = 0.0
 var _step_velocity: Vector2 = Vector2.ZERO
+var _heal_left: float = 0.0
 
 
 func setup(main: Arena, balance: Dictionary) -> void:
@@ -62,11 +67,11 @@ func can_be_hit() -> bool:
 	return is_alive() and _invulnerable <= 0.0
 
 
-## A landed hit; the number shows over the player, larger for a critical one.
-func take_hit(amount: int, critical: bool = false) -> void:
+## A landed hit; the number shows over the player in the look of its `damage_type`, larger for a critical one.
+func take_hit(amount: int, critical: bool = false, damage_type: String = "physical") -> void:
 	if not can_be_hit():
 		return
-	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -RADIUS - 2.0), amount, critical, Color(_main.balance.palette.hurt))
+	DamageNumber.spawn(_main.effects, global_position + Vector2(0, -RADIUS - 2.0), amount, critical, damage_type, true)
 	health = maxi(health - amount, 0)
 	_invulnerable = _data.hurtInvulnerable
 	_main.shake()
@@ -75,8 +80,21 @@ func take_hit(amount: int, critical: bool = false) -> void:
 	queue_redraw()
 
 
+## Heals and shows it: a green `+N` of what was really gained, a ring spreading from the body, and `heal_flash` for
+## the HUD to light the part of the health bar that came back.
 func heal(amount: int) -> void:
-	health = mini(health + amount, max_health)
+	var gained := mini(amount, max_health - health)
+	if gained <= 0 or not is_alive():
+		return
+	health += gained
+	last_heal = gained
+	_heal_left = HEAL_FLASH_TIME
+	DamageNumber.spawn_heal(_main.effects, global_position + Vector2(0, -RADIUS - 2.0), gained)
+
+
+## From 1 to 0 while the last heal is still shown.
+func heal_flash() -> float:
+	return _heal_left / HEAL_FLASH_TIME
 
 
 ## How far the dodge has recharged, from 0 to 1.
@@ -144,8 +162,9 @@ func _swing_color() -> Color:
 	return _color.lightened(0.5)
 
 
+## The attack's `damageType` in the combo data sets how the number looks; it is "physical" when not given.
 func _hit_enemy(enemy: ArenaEnemy, damage: int, critical: bool) -> void:
-	enemy.hurt(damage, global_position, _hit.interrupts, ArenaEnemy.HIT_PUSH, critical)
+	enemy.hurt(damage, global_position, _hit.interrupts, ArenaEnemy.HIT_PUSH, critical, _hit.get("damageType", "physical"))
 
 
 func _after_swing(_struck: Array[ArenaEnemy]) -> void:
@@ -162,6 +181,7 @@ func _physics_process(delta: float) -> void:
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_dodge_wait = maxf(_dodge_wait - delta, 0.0)
 	_diagonal_left = maxf(_diagonal_left - delta, 0.0)
+	_heal_left = maxf(_heal_left - delta, 0.0)
 	_tick(delta)
 	if not is_alive():
 		return
@@ -298,3 +318,6 @@ func _draw() -> void:
 	_draw_under()
 	draw_rect(Rect2(-Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2.0), body)
 	draw_line(Vector2.ZERO, facing * (RADIUS + 4.0), body, 2.0)
+	if _heal_left > 0.0:
+		var spread := 1.0 - heal_flash()
+		draw_arc(Vector2.ZERO, RADIUS + 2.0 + spread * 12.0, 0.0, TAU, 20, Color(HEAL_COLOR, heal_flash()), 1.5)
