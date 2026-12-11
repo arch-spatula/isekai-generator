@@ -17,6 +17,7 @@ var balance: Dictionary
 var room: Room
 var player: ArenaPlayer
 var effects: Node2D
+var sfx: Sfx
 var wave: int = 0
 var result: Result = Result.FIGHTING
 var elapsed: float = 0.0
@@ -36,6 +37,8 @@ func _ready() -> void:
 	room = Room.new()
 	room.build(_layout(), balance.palette)
 	add_child(room)
+	sfx = Sfx.new()
+	add_child(sfx)
 	_build_under_fighters()
 	_enemies = Node2D.new()
 	add_child(_enemies)

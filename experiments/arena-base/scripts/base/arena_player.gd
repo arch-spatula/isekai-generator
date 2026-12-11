@@ -257,12 +257,14 @@ func _enter(next: int, duration: float) -> void:
 
 func _resolve_hit() -> void:
 	MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, facing, _swing_color())
+	_main.sfx.play("swing")
 	var struck: Array[ArenaEnemy] = []
 	for enemy in _main.living_enemies():
 		if MeleeSwing.reaches(_hit.range, _hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
 			# Each enemy struck gets its own roll.
 			var hit := roll_damage(float(_hit.damage) * _damage_scale())
 			_hit_enemy(enemy, hit.amount, hit.critical)
+			_main.sfx.play("crit" if hit.critical else "hit")
 			struck.append(enemy)
 	_after_swing(struck)
 
