@@ -52,6 +52,13 @@ func _initialize() -> void:
 	await _check_facing(current_scene as Arena)
 	await _check_quiet_damage(current_scene as Arena)
 	await _check_shooter(current_scene as Arena)
+	_check_rolls()
+	await _check_numbers(current_scene as Arena)
+	await _check_sounds(current_scene as Arena)
+
+	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
+	current_scene.free()
+	await _ticks(3)
 
 	for message in _failures:
 		printerr("FAIL: " + message)
@@ -108,6 +115,63 @@ func _check_shooter(main: Arena) -> void:
 	var shot := Shot.spawn(main, Vector2(40, 88), Vector2.LEFT, main.balance.enemies.shooter)
 	await create_timer(0.4).timeout
 	_check(not is_instance_valid(shot), "a wall stops a shot")
+
+
+func _check_rolls() -> void:
+	var seen: Dictionary = {}
+	var crits := 0
+	for i in 2000:
+		var hit := DamageRoll.roll(10.0, { "spread": 0.2 })
+		seen[hit.amount] = true
+		crits += 1 if hit.critical else 0
+	_check(seen.keys().all(func(amount: int) -> bool: return amount >= 8 and amount <= 12) and seen.has(8) and seen.has(12), "a spread of 0.2 rolls 8 to 12, got %s" % [seen.keys()])
+	_check(crits == 0, "no critical hits without a chance")
+	_check(DamageRoll.roll(10.0, {}).amount == 10, "no spread rolls the base")
+	var sure := DamageRoll.roll(10.0, { "critChance": 1.0 })
+	_check(sure.critical and sure.amount == 15, "a critical hit takes 1.5 times by default")
+	_check(DamageRoll.roll(10.0, {}, true).critical, "a critical hit can be forced")
+	crits = 0
+	for i in 4000:
+		crits += 1 if DamageRoll.roll(10.0, { "critChance": 0.25 }).critical else 0
+	_check(crits > 800 and crits < 1200, "a 0.25 chance crits about a quarter of the time, %d of 4000" % crits)
+
+
+func _check_numbers(main: Arena) -> void:
+	_clear(main)
+	main.player.health = 100
+	var enemy := main.spawn_enemy("walker", Vector2(220, 88))
+	enemy.set_physics_process(false)
+	enemy.hurt(7, main.player.position, false)
+	enemy.hurt(15, main.player.position, false, ArenaEnemy.HIT_PUSH, true)
+	main.player.take_hit(4)
+	var texts: Array = main.effects.get_children().filter(func(node: Node) -> bool: return node is DamageNumber).map(func(number: DamageNumber) -> String: return number._text)
+	_check(texts.has("7") and texts.has("15!") and texts.has("4"), "hits show numbers, a critical one with !, got %s" % [texts])
+	await create_timer(1.0).timeout
+	_check(main.effects.get_children().all(func(node: Node) -> bool: return not node is DamageNumber), "and the numbers fade away")
+
+
+func _check_sounds(main: Arena) -> void:
+	_clear(main)
+	var sfx := main.sfx
+	var player := main.player
+	_check(sfx._streams.size() == 3 and ["swing", "hit", "crit"].all(func(sound: String) -> bool: return sfx._streams.has(sound)), "the three attack sounds are loaded, %s" % [sfx._streams.keys()])
+	sfx.forget()
+	player.facing = Vector2.RIGHT
+	player.press("attack")
+	await create_timer(0.4).timeout
+	_check(sfx.has_played("swing") and not sfx.has_played("hit"), "a swing at nothing only swishes")
+	sfx.forget()
+	var enemy := main.spawn_enemy("walker", player.position + Vector2(20, 0))
+	enemy.set_physics_process(false)
+	player.press("attack")
+	await create_timer(0.4).timeout
+	_check(sfx.has_played("swing") and sfx.has_played("hit") and not sfx.has_played("crit"), "a swing that lands also hits")
+	main.balance.player.critChance = 1.0
+	sfx.forget()
+	player.press("attack")
+	await create_timer(0.4).timeout
+	main.balance.player.erase("critChance")
+	_check(sfx.has_played("crit"), "a critical hit has its own sound")
 
 
 func _load() -> Arena:

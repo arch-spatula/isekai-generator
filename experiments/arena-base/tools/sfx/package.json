@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Renders the base's sound effects with jsfxr: npm ci && node render.mjs",
+  "dependencies": {
+    "jsfxr": "1.4.1"
+  }
+}

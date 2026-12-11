@@ -1,0 +1,35 @@
+{
+  "_doc": "Each sound: a jsfxr preset (or none for the defaults), a seed for its random choices and noise, and parameters set on top. render.mjs turns these into assets/sfx/<name>.wav.",
+  "swing": {
+    "preset": null,
+    "seed": 11,
+    "set": {
+      "wave_type": 3,
+      "p_env_attack": 0,
+      "p_env_sustain": 0.04,
+      "p_env_decay": 0.12,
+      "p_base_freq": 0.55,
+      "p_freq_ramp": -0.25,
+      "p_hpf_freq": 0.35,
+      "sound_vol": 0.12
+    }
+  },
+  "hit": {
+    "preset": "hitHurt",
+    "seed": 21,
+    "set": {
+      "sound_vol": 0.25
+    }
+  },
+  "crit": {
+    "preset": "hitHurt",
+    "seed": 22,
+    "set": {
+      "p_base_freq": 0.45,
+      "p_env_decay": 0.32,
+      "p_vib_strength": 0.3,
+      "p_vib_speed": 0.6,
+      "sound_vol": 0.22
+    }
+  }
+}
