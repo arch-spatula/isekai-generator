@@ -8,6 +8,6 @@ mkdir -p "$target"
 for part in assets data scenes scripts tests tools project.godot .gitignore; do
   cp -r "$here/$part" "$target/"
 done
-find "$target" -name .omc -prune -exec rm -rf {} +
+find "$target" \( -name .omc -o -name node_modules \) -prune -exec rm -rf {} +
 sed -i "s|^config/name=.*|config/name=\"$(basename "$target")\"|" "$target/project.godot"
 echo "created $target"

@@ -54,6 +54,11 @@ func _initialize() -> void:
 	await _check_shooter(current_scene as Arena)
 	_check_rolls()
 	await _check_numbers(current_scene as Arena)
+	await _check_sounds(current_scene as Arena)
+
+	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
+	current_scene.free()
+	await _ticks(3)
 
 	for message in _failures:
 		printerr("FAIL: " + message)
@@ -143,6 +148,30 @@ func _check_numbers(main: Arena) -> void:
 	_check(texts.has("7") and texts.has("15!") and texts.has("4"), "hits show numbers, a critical one with !, got %s" % [texts])
 	await create_timer(1.0).timeout
 	_check(main.effects.get_children().all(func(node: Node) -> bool: return not node is DamageNumber), "and the numbers fade away")
+
+
+func _check_sounds(main: Arena) -> void:
+	_clear(main)
+	var sfx := main.sfx
+	var player := main.player
+	_check(sfx._streams.size() == 3 and ["swing", "hit", "crit"].all(func(sound: String) -> bool: return sfx._streams.has(sound)), "the three attack sounds are loaded, %s" % [sfx._streams.keys()])
+	sfx.forget()
+	player.facing = Vector2.RIGHT
+	player.press("attack")
+	await create_timer(0.4).timeout
+	_check(sfx.has_played("swing") and not sfx.has_played("hit"), "a swing at nothing only swishes")
+	sfx.forget()
+	var enemy := main.spawn_enemy("walker", player.position + Vector2(20, 0))
+	enemy.set_physics_process(false)
+	player.press("attack")
+	await create_timer(0.4).timeout
+	_check(sfx.has_played("swing") and sfx.has_played("hit") and not sfx.has_played("crit"), "a swing that lands also hits")
+	main.balance.player.critChance = 1.0
+	sfx.forget()
+	player.press("attack")
+	await create_timer(0.4).timeout
+	main.balance.player.erase("critChance")
+	_check(sfx.has_played("crit"), "a critical hit has its own sound")
 
 
 func _load() -> Arena:
