@@ -87,7 +87,7 @@ $implement-with-test-review docs/spec/<명세 파일>.md를 구현해줘.
 일생 해석 사이에는 스크립트 단계가 있습니다. `/<체계>-life` 앞에 `bun scripts/derive-judgment-facts.ts <saju|ziwei> <차트 폴더>`,
 `/life-integration` 앞에 `bun scripts/assemble-life-material.ts <차트 폴더>`를 실행합니다. 스킬이 필요한 시점에 알려 줍니다.
 
-`life.md` 다음은 GDD입니다. `/write-gdd`가 기운 사실과 장르 어휘 예시, 클래스 예시를 준비합니다. `life.md`와 기운 사실, 클래스 예시만 읽는 [gdd-writer](.claude/agents/gdd-writer.md)가 초안을 쓰고, [gdd-namer](.claude/agents/gdd-namer.md)가 설계는 그대로 둔 채 이름만 판타지 어휘로 바꿉니다([결정](docs/ADR/2026-11-28-minimal-gdd-agent.md), [이름](docs/ADR/2026-11-28-gdd-namer.md)). GDD는 생업을 운영하는 게임이 아니라 그 사람의 능력·상처·인연을 가진 주인공의 모험을 다루고([전제](docs/ADR/2026-12-03-adventure-premise.md)), 클래스는 생업이 아니라 그 사람이 파티에서 맡을 역할에서 정하고 장르의 클래스 이름으로 부릅니다([클래스](docs/ADR/2026-12-09-class-from-role.md)).
+`life.md` 다음은 GDD입니다. `/write-gdd`가 기운 사실과 장르 어휘 예시, 클래스 예시, 모험 사건 예시를 준비합니다. [gdd-life-plain](.claude/agents/gdd-life-plain.md)이 `life.md`에서 생업의 이름·일터·물건·건물을 걷어 낸 사본(`life-plain.md`)을 쓰고, 그 사본과 기운 사실, 두 예시만 읽는 [gdd-writer](.claude/agents/gdd-writer.md)가 초안을 쓰고, [gdd-namer](.claude/agents/gdd-namer.md)가 설계는 그대로 둔 채 이름만 판타지 어휘로 바꿉니다([결정](docs/ADR/2026-11-28-minimal-gdd-agent.md), [이름](docs/ADR/2026-11-28-gdd-namer.md)). GDD는 생업을 운영하는 게임이 아니라 그 사람의 능력·상처·인연을 가진 주인공의 모험을 다루고([전제](docs/ADR/2026-12-03-adventure-premise.md)), 클래스는 생업이 아니라 그 사람이 파티에서 맡을 역할에서 정하고 장르의 클래스 이름으로 부릅니다([클래스](docs/ADR/2026-12-09-class-from-role.md)). 장의 사건은 일생의 생업 장면이 아니라 모험 사건이고, 이름은 장르에서, 부업은 보통 생활 직업 이름으로 정합니다([장 사건·부업](docs/ADR/2026-12-10-gdd-content-from-adventure.md)).
 
 ```text
 /write-gdd <차트 폴더>
