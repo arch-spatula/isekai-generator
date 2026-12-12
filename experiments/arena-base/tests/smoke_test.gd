@@ -249,6 +249,18 @@ func _check_lunge(main: Arena) -> void:
 	await create_timer(0.2).timeout
 	Input.action_release("move_down")
 	_check(player.position.y == start.y, "without it the attack roots the player but for the lunge, moved %s" % [player.position - start])
+	await create_timer(0.4).timeout
+
+	# A hit stop sets the time scale to 0, so a tick can pass no time while a lunge or a dodge is under way.
+	player.press("attack")
+	await _ticks(2)
+	player._physics_process(0.0)
+	_check(player.position.is_finite(), "a tick with no time does not break the lunge, at %s" % [player.position])
+	await create_timer(0.4).timeout
+	player.press("dodge")
+	await _ticks(2)
+	player._physics_process(0.0)
+	_check(player.position.is_finite(), "nor the dodge, at %s" % [player.position])
 
 
 func _numbers(main: Arena) -> Array:
