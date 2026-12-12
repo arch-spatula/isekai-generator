@@ -195,6 +195,9 @@ func _physics_process(delta: float) -> void:
 	_tick(delta)
 	if not is_alive():
 		return
+	# In a hit stop no time passes; moving would divide by it.
+	if delta <= 0.0:
+		return
 	var input := _move_input()
 	# An attack keeps the way it was aimed even when the player may walk during it.
 	if _walk_scale() > 0.0 and not _is_attacking():
