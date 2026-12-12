@@ -13,11 +13,15 @@
   "enemies": {
     "walker": {
       "radius": 5, "health": 30, "moveSpeed": 48, "attackRange": 20, "attackDegrees": 90,
-      "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650"
+      "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650", "gold": [2, 5]
     },
     "shooter": {
       "radius": 5, "health": 30, "moveSpeed": 34, "keepDistance": 90, "attackRange": 108, "shotSpeed": 120, "shotRadius": 3,
-      "damage": 10, "telegraph": 0.7, "recovery": 0.9, "color": "#b0684a"
+      "damage": 10, "telegraph": 0.7, "recovery": 0.9, "color": "#b0684a", "gold": [3, 6]
+    },
+    "brute": {
+      "radius": 9, "health": 160, "moveSpeed": 30, "attackRange": 26, "attackDegrees": 100,
+      "damage": 16, "telegraph": 0.8, "recovery": 0.8, "color": "#8a5a8a", "gold": [20, 30], "potionChance": 1.0
     }
   },
   "interruptStagger": 0.3,
@@ -31,6 +35,20 @@
     "player": "#e8c170",
     "telegraph": "#ffffff",
     "cast": "#ffd24a",
-    "ui": "#f2e9d8"
-  }
+    "ui": "#f2e9d8",
+    "gold": "#ffd24a",
+    "potion": "#e0506a"
+  },
+  "run": {
+    "rooms": 5,
+    "bosses": { "5": "brute" },
+    "bossEscort": ["walker", "walker"],
+    "choices": ["fight", "elite", "shop"],
+    "pool": [{ "type": "walker", "from": 1 }, { "type": "shooter", "from": 2 }],
+    "eliteLead": ["shooter"],
+    "eliteGoldScale": 2,
+    "spawnDistance": 140
+  },
+  "potion": { "heal": 40, "price": 15, "start": 1, "dropChance": 0.08 },
+  "bigCoin": 5
 }

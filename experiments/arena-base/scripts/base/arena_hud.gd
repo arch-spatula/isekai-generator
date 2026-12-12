@@ -3,6 +3,7 @@ extends Control
 ## Health, the wave, the skill icons and the result.
 ## The icons are laid out like the keys: Z X C below and A S D F above, the upper row a little to the left. The
 ## upper row lies over the bottom of the floor and fades while someone is under it.
+## An enemy off the screen shows as a small arrow in its color at the screen's edge, pointing the way to it.
 ## A game extends this and overrides the functions marked "Game:".
 
 const FONT_SIZE := 8
@@ -15,6 +16,10 @@ const LOWER_SHIFT := 10.0
 const KEY_PLACES := { "Z": Vector2(0, 1), "X": Vector2(1, 1), "C": Vector2(2, 1), "A": Vector2(0, 0), "S": Vector2(1, 0), "D": Vector2(2, 0), "F": Vector2(3, 0) }
 const FADED := 0.3
 const FADE_MARGIN := 6.0
+## How far in from the screen's edges the arrows to enemies off it sit (left, top, right, bottom), and their size.
+## The top one keeps them under the bars and text.
+const MARK_INSETS := [6.0, 32.0, 6.0, 6.0]
+const MARK_SIZE := 5.0
 
 var _main: Arena
 var _palette: Dictionary
@@ -84,11 +89,45 @@ func _draw() -> void:
 		var width := HEALTH_BAR.size.x * player.last_heal / start_health
 		draw_rect(Rect2(HEALTH_BAR.position + Vector2(from, 0), Vector2(width, HEALTH_BAR.size.y)), Color(ArenaPlayer.HEAL_COLOR, player.heal_flash()))
 	_text(Vector2(112, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
+	_draw_offscreen()
 	_draw_more()
 	if _main.has_ended():
 		var title := "CLEAR  %.1fs" % _main.elapsed if _main.result == Arena.Result.CLEAR else "DOWN"
 		draw_rect(Rect2(0, 76, size.x, 28), Color(0.0, 0.0, 0.0, 0.7))
 		draw_string(get_theme_default_font(), Vector2(0, 94), title + "   R: restart", HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, _color)
+
+
+## Where the arrow to an enemy at `at` (a point on the screen, off it) sits: on the line from the middle of the area
+## inside the insets toward it, at that area's edge.
+static func offscreen_mark(at: Vector2, screen: Vector2) -> Vector2:
+	var area := Rect2(Vector2(MARK_INSETS[0], MARK_INSETS[1]), screen - Vector2(MARK_INSETS[0] + MARK_INSETS[2], MARK_INSETS[1] + MARK_INSETS[3]))
+	var middle := area.get_center()
+	var way := at - middle
+	var half := area.size / 2.0
+	var reach := minf(half.x / maxf(absf(way.x), 0.001), half.y / maxf(absf(way.y), 0.001))
+	return middle + way * minf(reach, 1.0)
+
+
+## The enemies off the screen, as the HUD points at them.
+func offscreen_enemies() -> Array[ArenaEnemy]:
+	var off: Array[ArenaEnemy] = []
+	for enemy in _main.living_enemies():
+		if not _main.is_on_screen(enemy.global_position):
+			off.append(enemy)
+	return off
+
+
+func _draw_offscreen() -> void:
+	var screen := get_viewport().canvas_transform
+	for enemy in offscreen_enemies():
+		var at := screen * enemy.global_position
+		var mark := offscreen_mark(at, size)
+		var way := (at - mark).normalized()
+		var side := way.orthogonal() * MARK_SIZE * 0.7
+		var arrow := PackedVector2Array([mark + way * MARK_SIZE, mark - way * MARK_SIZE * 0.6 + side, mark - way * MARK_SIZE * 0.6 - side])
+		draw_colored_polygon(arrow, enemy.color())
+		arrow.append(arrow[0])
+		draw_polyline(arrow, Color.BLACK, 1.0)
 
 
 func _bar(bar: Rect2, fraction: float, color: Color) -> void:

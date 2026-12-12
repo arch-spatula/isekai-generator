@@ -2,6 +2,8 @@ class_name Arena
 extends Node2D
 ## One room of fighting: builds it from data/balance.json, sends the waves, gives hit feedback, and
 ## decides when the fight has ended. A game extends this and overrides the functions marked "Game:".
+## The camera follows the player and stops at the room's edges, so a room as large as the screen stays still and a
+## larger one scrolls. An enemy off the screen does not start an attack, and the HUD points to it from the edge.
 
 enum Result { FIGHTING, CLEAR, DOWN }
 
@@ -18,6 +20,7 @@ var room: Room
 var player: ArenaPlayer
 var effects: Node2D
 var sfx: Sfx
+var camera: Camera2D
 var wave: int = 0
 var result: Result = Result.FIGHTING
 var elapsed: float = 0.0
@@ -46,6 +49,8 @@ func _ready() -> void:
 	player.setup(self, balance)
 	player.position = room.player_start()
 	add_child(player)
+	camera = _make_camera()
+	player.add_child(camera)
 	_build_over_fighters()
 	effects = Node2D.new()
 	add_child(effects)
@@ -58,6 +63,12 @@ func _ready() -> void:
 	pause.setup(self, Color(balance.palette.ui))
 	ui.add_child(pause)
 	_start_next_wave()
+
+
+## Whether `at` is on the screen now, or within `margin` px of it.
+func is_on_screen(at: Vector2, margin: float = 0.0) -> bool:
+	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size).grow(margin)
+	return screen.has_point(get_viewport().canvas_transform * at)
 
 
 ## Game: the room as rows of `#` wall, `o` pillar, `.` floor and one `P` for the player's start.
@@ -108,6 +119,11 @@ func _build_over_fighters() -> void:
 	pass
 
 
+## Game: what a beaten enemy leaves behind. `data` is its entry in `enemies`.
+func enemy_beaten(_enemy: ArenaEnemy, _data: Dictionary) -> void:
+	pass
+
+
 ## Game: whether something of its own stops a shot on its way to `next`, and what that does to it.
 func stops_shot(_shot: Shot, _next: Vector2) -> bool:
 	return false
@@ -148,6 +164,19 @@ func shake() -> void:
 	_shake = SHAKE_TIME
 
 
+## Kept inside the room. Where the room is no larger than the screen, the limits are the screen's, so it stays put
+## with the room at its top left as before.
+func _make_camera() -> Camera2D:
+	var view := Camera2D.new()
+	var bounds := room.bounds()
+	var screen := get_viewport_rect().size
+	view.limit_left = int(bounds.position.x)
+	view.limit_top = int(bounds.position.y)
+	view.limit_right = int(maxf(bounds.end.x, bounds.position.x + screen.x))
+	view.limit_bottom = int(maxf(bounds.end.y, bounds.position.y + screen.y))
+	return view
+
+
 func _physics_process(delta: float) -> void:
 	if has_ended():
 		return
@@ -183,7 +212,7 @@ func _process(delta: float) -> void:
 	var offset := Vector2.ZERO
 	if _shake > 0.0:
 		offset = Vector2(randi_range(-SHAKE_PIXELS, SHAKE_PIXELS), randi_range(-SHAKE_PIXELS, SHAKE_PIXELS))
-	get_viewport().canvas_transform.origin = offset
+	camera.offset = offset
 
 
 func _hit_stop() -> void:

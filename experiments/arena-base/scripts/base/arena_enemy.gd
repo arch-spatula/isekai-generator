@@ -92,6 +92,11 @@ func roll_damage() -> Dictionary:
 	return DamageRoll.roll(float(_data.damage), _data)
 
 
+## Its own color, for whatever points at it.
+func color() -> Color:
+	return Color(_data.color)
+
+
 ## The enemy's `damageType`, "physical" when not given.
 func damage_type() -> String:
 	return _data.get("damageType", "physical")
@@ -108,9 +113,10 @@ func cast_fraction() -> float:
 
 func _after_damage() -> void:
 	_flash = FLASH_TIME
-	if health == 0:
+	if health == 0 and state != State.DEAD:
 		state = State.DEAD
 		collision_layer = 0
+		_main.enemy_beaten(self, _data)
 	queue_redraw()
 
 
@@ -129,8 +135,11 @@ func _target() -> Node2D:
 	return _main.player
 
 
-## Game: whether it may start an attack from here. A shooter also needs a line clear of walls.
+## Game: whether it may start an attack from here: never from off the screen, where it could not be seen coming.
+## A shooter also needs a line clear of walls.
 func _can_attack() -> bool:
+	if not _main.is_on_screen(global_position):
+		return false
 	if shoots():
 		var query := PhysicsRayQueryParameters2D.create(global_position, _target().global_position, 1)
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
