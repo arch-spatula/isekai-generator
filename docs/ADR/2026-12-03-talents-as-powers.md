@@ -1,6 +1,6 @@
 # ADR: GDD의 전투 속도를 고정하지 않고 클래스를 재능이 그 세계에서 될 힘에서 정한다
 
-* **Status:** Accepted
+* **Status:** Accepted — 결정 2(클래스 항목)는 [역할에서 정하는 클래스](2026-12-09-class-from-role.md)로 대체
 * **Date:** 2026-12-03
 * **Decision Owners:** Project Owner
 * **관련:** [최소 지시 GDD 에이전트](2026-11-28-minimal-gdd-agent.md), [모험 전제](2026-12-03-adventure-premise.md), #135(이 결정), #25
