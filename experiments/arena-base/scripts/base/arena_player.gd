@@ -1,6 +1,8 @@
 class_name ArenaPlayer
 extends CharacterBody2D
 ## The player every game starts from: eight-way facing, a combo and a dodge with a wait.
+## Each attack of the combo may lunge (`step`, px) the way the player faces during its windup, stopping short of an
+## enemy ahead, and may let the player walk while it lasts (`moveScale`, a part of the full speed; 0 roots them).
 ## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
 ## A game extends this with its own states, numbered from 100, and overrides the functions marked "Game:".
 
@@ -10,6 +12,10 @@ const RADIUS := 5.0
 const BUFFER_TIME := 0.2
 ## Two keys are never let go in the same instant; for this long the one still held does not undo a diagonal.
 const DIAGONAL_GRACE := 0.08
+## A lunge stops this far short of touching the enemy ahead.
+const LUNGE_GAP := 2.0
+## An enemy counts as ahead within this angle of the facing, either way.
+const LUNGE_CONE := PI / 4.0
 const HEAL_FLASH_TIME := 0.6
 const HEAL_COLOR := Color("#7dff8a")
 
@@ -35,6 +41,8 @@ var _dodge_wait: float = 0.0
 var _diagonal_left: float = 0.0
 var _step_velocity: Vector2 = Vector2.ZERO
 var _heal_left: float = 0.0
+var _lunge_left: float = 0.0
+var _lunge_speed: float = 0.0
 
 
 func setup(main: Arena, balance: Dictionary) -> void:
@@ -139,6 +147,8 @@ func _is_stepping() -> bool:
 
 ## Game: how fast the player walks in this state, as a part of the full speed. While it is above 0 they can turn.
 func _walk_scale() -> float:
+	if state in [State.WINDUP, State.ACTIVE, State.RECOVERY]:
+		return float(_hit.get("moveScale", 0.0))
 	return 1.0 if state == State.FREE else 0.0
 
 
@@ -186,7 +196,8 @@ func _physics_process(delta: float) -> void:
 	if not is_alive():
 		return
 	var input := _move_input()
-	if _walk_scale() > 0.0:
+	# An attack keeps the way it was aimed even when the player may walk during it.
+	if _walk_scale() > 0.0 and not _is_attacking():
 		_update_facing(input)
 	_use_buffer(input)
 	_buffer_left -= delta
@@ -197,6 +208,10 @@ func _physics_process(delta: float) -> void:
 		velocity = _step_velocity * clampf(_timer / delta, 0.0, 1.0)
 	else:
 		velocity = Vector2.ZERO
+	if state == State.WINDUP and _lunge_left > 0.0:
+		var move := minf(_lunge_left, _lunge_speed * delta)
+		_lunge_left -= move
+		velocity += facing * move / delta
 	move_and_slide()
 	_advance(delta)
 	queue_redraw()
@@ -244,7 +259,23 @@ func _begin_hit(input: Vector2) -> void:
 	_update_facing(input)
 	_queued_attack = false
 	_hit = _next_hit()
+	_lunge_left = _lunge_room(float(_hit.get("step", 0.0)))
+	_lunge_speed = _lunge_left / maxf(float(_hit.windup), 0.01)
 	_enter(State.WINDUP, _hit.windup)
+
+
+func _is_attacking() -> bool:
+	return state in [State.WINDUP, State.ACTIVE, State.RECOVERY]
+
+
+## How far a lunge of `step` may go before it would run into the nearest enemy ahead.
+func _lunge_room(step: float) -> float:
+	var room := step
+	for enemy in _main.living_enemies():
+		var to_enemy := enemy.global_position - global_position
+		if absf(facing.angle_to(to_enemy)) <= LUNGE_CONE:
+			room = minf(room, to_enemy.length() - enemy.radius - RADIUS - LUNGE_GAP)
+	return maxf(room, 0.0)
 
 
 func _advance(delta: float) -> void:

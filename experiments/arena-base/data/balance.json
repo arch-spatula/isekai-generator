@@ -6,9 +6,9 @@
     "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18, "cooldown": 0.5 }
   },
   "combo": [
-    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
-    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
-    { "range": 46, "arcDegrees": 60, "damage": 15, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3 }
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18, "step": 6 },
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18, "step": 6 },
+    { "range": 46, "arcDegrees": 60, "damage": 15, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3, "step": 12 }
   ],
   "enemies": {
     "walker": {

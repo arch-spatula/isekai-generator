@@ -56,6 +56,7 @@ func _initialize() -> void:
 	await _check_numbers(current_scene as Arena)
 	await _check_sounds(current_scene as Arena)
 	await _check_heal(current_scene as Arena)
+	await _check_lunge(current_scene as Arena)
 
 	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
 	current_scene.free()
@@ -195,6 +196,59 @@ func _check_heal(main: Arena) -> void:
 	_check(_numbers(main).size() == before and player.last_heal == 20, "a heal at full health shows nothing")
 	await create_timer(0.7).timeout
 	_check(player.heal_flash() == 0.0, "the glow fades")
+
+
+func _check_lunge(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	await create_timer(0.6).timeout
+	player.facing = Vector2.RIGHT
+	var start := player.position
+	player.press("attack")
+	await create_timer(0.3).timeout
+	_check(absf(player.position.x - start.x - 6.0) < 0.5 and player.position.y == start.y, "the first hit lunges 6 the way the player faces, moved %s" % [player.position - start])
+	await create_timer(0.4).timeout
+
+	start = player.position
+	Input.action_press("move_up")
+	player.press("attack")
+	await create_timer(0.3).timeout
+	Input.action_release("move_up")
+	_check(player.facing == Vector2.UP and absf(start.y - player.position.y - 6.0) < 0.5, "a held arrow turns the lunge, moved %s" % [player.position - start])
+	await create_timer(0.4).timeout
+
+	player.facing = Vector2.RIGHT
+	var enemy := main.spawn_enemy("walker", player.position + Vector2(14, 0))
+	enemy.set_physics_process(false)
+	start = player.position
+	player.press("attack")
+	await create_timer(0.3).timeout
+	var gap := enemy.position.x - player.position.x
+	_check(gap >= enemy.radius + ArenaPlayer.RADIUS and player.position.x >= start.x, "a lunge stops short of the enemy ahead, gap %.1f" % gap)
+	enemy.free()
+	await create_timer(0.4).timeout
+
+	for entry: Dictionary in main.balance.combo:
+		entry.moveScale = 1.0
+	player.facing = Vector2.RIGHT
+	start = player.position
+	player.press("attack")
+	await _ticks(2)
+	Input.action_press("move_down")
+	await create_timer(0.2).timeout
+	Input.action_release("move_down")
+	_check(player.position.y - start.y > 8.0 and player.facing == Vector2.RIGHT, "with moveScale the player walks while attacking and keeps the aim, moved %s" % [player.position - start])
+	for entry: Dictionary in main.balance.combo:
+		entry.erase("moveScale")
+	await create_timer(0.4).timeout
+	player.facing = Vector2.RIGHT
+	start = player.position
+	player.press("attack")
+	await _ticks(2)
+	Input.action_press("move_down")
+	await create_timer(0.2).timeout
+	Input.action_release("move_down")
+	_check(player.position.y == start.y, "without it the attack roots the player but for the lunge, moved %s" % [player.position - start])
 
 
 func _numbers(main: Arena) -> Array:
