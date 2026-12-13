@@ -47,8 +47,10 @@ godot --headless --path . -s res://tests/smoke_test.gd
 
 1. `data/balance.json`의 값을 바꾼다. 데미지 폭과 크리티컬은 플레이어와 적마다 `spread`, `critChance`, `critScale`로 준다(없으면 고정 데미지). 연타 항목의 `step`(전진 px)과 `moveScale`(공격 중 걷는 속도 비율, 0이면 서서 친다)으로 공격의 움직임을 정하고, `aimAssist`(각도)를 주면 그 각도 안의 적에게 공격이 돌아간다. 원거리 공격은 `aim_direction()` 방향으로 쏜다. 데미지 숫자의 생김새는 연타 항목과 적의 `damageType`(`physical`, `magic`, `fire`, `ice`, `poison`, `bleed`, 없으면 `physical`)으로 고른다.
 2. `Arena`, `ArenaPlayer`, `ArenaEnemy`, `ArenaHud`를 잇는 클래스를 `scripts/game/`에 만들고, `scenes/main.tscn`이 새 `Arena`를 쓰게 한다. 바꿀 수 있는 함수에는 `Game:`이라고 적혀 있다.
-3. 방을 지나는 런이면 `Arena` 대신 `RoomRun`을, `ArenaHud` 대신 `RunHud`를 잇는다. `_layouts()`에 방 배치를 차례로 두고(크기 자유, 출구는 `A`·`B`), `data/balance.json`의 `run`·`potion`·`bigCoin`과 적의 `gold` 범위를 채운다. 방 사이에 이어 갈 게임의 것은 `_carry()`에서 `Run.carried`에 넣고 `_restore()`에서 꺼낸다. 방을 정리했을 때 놓을 보상은 `_on_cleared()`, 게임의 줍는 것을 주웠을 때 할 일은 `take_pickup()`에 둔다.
-4. 먼저 `scripts/game/`에서 해결해 보고, 어색하게 돌아가야 하면 복사한 `scripts/base/`를 고친다. 무엇을 왜 고쳤는지 적어 두면 이 토대를 고칠 근거가 된다.
+3. 방을 지나는 런이면 `Arena` 대신 `RoomRun`을, `ArenaHud` 대신 `RunHud`를 잇는다. `_layouts()`에 방 배치를 차례로 두고(크기 자유, 출구는 어느 벽에든 `A`·`B`), `data/balance.json`의 `run`·`potion`·`bigCoin`과 적의 `gold` 범위를 채운다. 방 사이에 이어 갈 게임의 것은 `_carry()`에서 `Run.carried`에 넣고 `_restore()`에서 꺼낸다. 방을 정리했을 때 놓을 보상은 `_on_cleared()`, 게임의 줍는 것을 주웠을 때 할 일은 `take_pickup()`에 둔다.
+4. 동료나 지켜야 할 것이 있으면 그 노드를 `Arena.FRIEND_GROUP` 그룹에 넣는다. 적이 그것도 노리고 때린다. 싸우지 않는 것은 `Protected`를 잇는다.
+5. 끝 화면에 보일 기록은 `result_lines()`로 준다. 런의 랭크는 `run.ranks`에 기준선을 두고 `score()`(0~100)를 바꾸면 된다.
+6. 먼저 `scripts/game/`에서 해결해 보고, 어색하게 돌아가야 하면 복사한 `scripts/base/`를 고친다. 무엇을 왜 고쳤는지 적어 두면 이 토대를 고칠 근거가 된다.
 
 ## 소리 다시 만들기
 

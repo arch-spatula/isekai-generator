@@ -1,7 +1,7 @@
 class_name Shot
 extends Node2D
-## A straight shot by an enemy. It stops at walls, at whatever the game puts in its way, and at the player
-## unless they are dodging.
+## A straight shot by an enemy. It stops at walls, at whatever the game puts in its way, and at the first of the
+## player's side it touches that can be hit (not the player while dodging).
 
 const LIFETIME := 3.0
 
@@ -39,9 +39,12 @@ func _physics_process(delta: float) -> void:
 	_life -= delta
 	if _life <= 0.0 or _main.room.is_wall(position):
 		queue_free()
-	elif _main.player.global_position.distance_to(position) <= radius + ArenaPlayer.RADIUS and _main.player.can_be_hit():
-		_main.player.take_hit(damage, critical, damage_type)
-		queue_free()
+	else:
+		for friend in _main.friends():
+			if friend.global_position.distance_to(position) <= radius + Arena.body_radius(friend) and friend.can_be_hit():
+				friend.take_hit(damage, critical, damage_type)
+				queue_free()
+				return
 
 
 func _draw() -> void:

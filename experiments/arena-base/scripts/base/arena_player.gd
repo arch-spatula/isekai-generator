@@ -135,9 +135,10 @@ func _finish_skill(_finished: int) -> void:
 	_enter(State.FREE, 0.0)
 
 
-## Game: states a dodge may cancel, and what else the dodge has to undo.
+## Game: states a dodge may cancel, and what else the dodge has to undo. A dodge cancels any part of a swing, so a
+## player swinging can still get out of an attack seen coming.
 func _can_dodge() -> bool:
-	return state in [State.FREE, State.WINDUP]
+	return state == State.FREE or _is_attacking()
 
 
 func _on_dodge() -> void:

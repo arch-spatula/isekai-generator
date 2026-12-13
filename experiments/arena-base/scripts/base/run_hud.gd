@@ -33,6 +33,11 @@ func _update_icons() -> void:
 	_potion.show_state(run.potions > 0 and run.player.health < run.player.max_health, 0.0, 0.0)
 
 
+## Game: the line at the top right that says where in the run the player is.
+func _run_text() -> String:
+	return "ROOM %d/%d %s" % [Run.room, int(_main.balance.run.rooms), Run.kind.to_upper()]
+
+
 func _draw_more() -> void:
-	_text(RUN_TEXT, "ROOM %d/%d %s" % [Run.room, int(_main.balance.run.rooms), Run.kind.to_upper()])
+	_text(RUN_TEXT, _run_text())
 	draw_string(get_theme_default_font(), RUN_TEXT + Vector2(0, 10), "GOLD %d" % Run.gold, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(_palette.gold))

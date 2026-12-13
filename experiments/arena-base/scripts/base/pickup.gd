@@ -4,7 +4,8 @@ extends Node2D
 ## "+3G", "+POTION" or "+" and its label rises from it and fades. What taking it does is `RoomRun.take_pickup`.
 ## Gold and potions `follow`: once the room is clear they are drawn to the player, and leaving the room takes what is
 ## still on its way. A game's own kinds (a weapon, a relic) do not follow unless the game says so, so taking one stays
-## the player's choice. They are drawn by a `glyph` and named by a `label`.
+## the player's choice. They are drawn by a `glyph` and named by a `label`. One that is not taken `by_walking` (a weapon
+## to swap for) lies until the game calls `take`.
 
 const REACH := 9.0
 const PULL_SPEED := 180.0
@@ -20,6 +21,8 @@ var amount: int
 var taken: bool = false
 ## Whether it is drawn in once the room is clear and taken along on leaving.
 var follows: bool
+## Whether walking over it takes it.
+var by_walking: bool = true
 ## For a game's own kind: what is written when it is taken, and its color.
 var label: String = ""
 var color: Color = Color.WHITE
@@ -54,7 +57,7 @@ func offer(player: ArenaPlayer) -> bool:
 		return false
 	if _pulled and follows:
 		position = position.move_toward(player.global_position, PULL_SPEED * get_physics_process_delta_time())
-	if position.distance_to(player.global_position) > REACH:
+	if position.distance_to(player.global_position) > REACH or not by_walking:
 		return false
 	take()
 	return true

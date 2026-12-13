@@ -13,6 +13,9 @@ static var health: int = -1
 static var gold: int = 0
 ## Below 0 means the starting number.
 static var potions: int = -1
+## The side of the room the player left by ("left", "right", "top" or "bottom"); the next room lets them in on the
+## opposite side. Empty in the first room, which starts at its `P`.
+static var entry: String = ""
 ## The whole run so far, in seconds.
 static var time: float = 0.0
 ## The game's own things, emptied by `reset`.
@@ -27,6 +30,7 @@ static func reset(seed: int = -1) -> void:
 	gold = 0
 	potions = -1
 	time = 0.0
+	entry = ""
 	carried = {}
 	if seed < 0:
 		rng.randomize()

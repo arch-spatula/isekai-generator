@@ -20,6 +20,8 @@ const FADE_MARGIN := 6.0
 ## The top one keeps them under the bars and text.
 const MARK_INSETS := [6.0, 32.0, 6.0, 6.0]
 const MARK_SIZE := 5.0
+## The height of a line on the end screen.
+const END_LINE := 11.0
 
 var _main: Arena
 var _palette: Dictionary
@@ -88,13 +90,13 @@ func _draw() -> void:
 		var from := HEALTH_BAR.size.x * (player.health - player.last_heal) / start_health
 		var width := HEALTH_BAR.size.x * player.last_heal / start_health
 		draw_rect(Rect2(HEALTH_BAR.position + Vector2(from, 0), Vector2(width, HEALTH_BAR.size.y)), Color(ArenaPlayer.HEAL_COLOR, player.heal_flash()))
-	_text(Vector2(112, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
+	# A fight without waves (an escort's ambushes, a shop) has no wave count to show.
+	if not _main.balance.waves.is_empty():
+		_text(Vector2(112, 12), "WAVE %d/%d" % [_main.wave, _main.balance.waves.size()])
 	_draw_offscreen()
 	_draw_more()
 	if _main.has_ended():
-		var title := "CLEAR  %.1fs" % _main.elapsed if _main.result == Arena.Result.CLEAR else "DOWN"
-		draw_rect(Rect2(0, 76, size.x, 28), Color(0.0, 0.0, 0.0, 0.7))
-		draw_string(get_theme_default_font(), Vector2(0, 94), title + "   R: restart", HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, _color)
+		_draw_end()
 
 
 ## Where the arrow to an enemy at `at` (a point on the screen, off it) sits: on the line from the middle of the area
@@ -128,6 +130,23 @@ func _draw_offscreen() -> void:
 		draw_colored_polygon(arrow, enemy.color())
 		arrow.append(arrow[0])
 		draw_polyline(arrow, Color.BLACK, 1.0)
+
+
+## The result, its rank, the game's lines and how to start again, in a band across the middle of the screen.
+func _draw_end() -> void:
+	var title := "CLEAR" if _main.result == Arena.Result.CLEAR else "DOWN"
+	var rank := _main.rank()
+	if rank != "":
+		title += "   RANK " + rank
+	var lines: Array[String] = [title]
+	lines.append_array(_main.result_lines())
+	lines.append("R: restart")
+	var height := lines.size() * END_LINE + 8.0
+	var top := (size.y - height) / 2.0
+	draw_rect(Rect2(0, top, size.x, height), Color(0.0, 0.0, 0.0, 0.75))
+	for i in lines.size():
+		var tint := _color if i < lines.size() - 1 else _color.darkened(0.3)
+		draw_string(get_theme_default_font(), Vector2(0, top + 4.0 + (i + 1) * END_LINE - 2.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, tint)
 
 
 func _bar(bar: Rect2, fraction: float, color: Color) -> void:

@@ -67,6 +67,14 @@ func _check_drops(main: RoomRun) -> void:
 	main._leave_pickups()
 	_check(not relic.taken, "which is not taken along either")
 	relic.free()
+	var weapon := Pickup.drop(main, player.position, "weapon", 1)
+	weapon.by_walking = false
+	weapon.glyph = func(on: CanvasItem, lift: float) -> void: on.draw_rect(Rect2(-4, -2 - lift, 8, 2), Color.SILVER)
+	weapon.position = player.position
+	await create_timer(0.4).timeout
+	_check(not weapon.taken, "one that is not taken by walking stays underfoot")
+	weapon.take()
+	_check(weapon.taken, "until the game takes it")
 	player.health = 50
 	var press := InputEventAction.new()
 	press.action = "potion"
@@ -87,6 +95,7 @@ func _check_exits(main: RoomRun) -> RoomRun:
 	await _ticks(5)
 	main = current_scene as RoomRun
 	_check(Run.room == 2 and Run.kind == "fight", "walking into the upper exit goes to its room")
+	_check(main.player.position.x < 48.0, "leaving by the right, the player comes in on the left, %s" % main.player.position)
 	_check(main.player.health == 77 and main.potions == 1 and Run.gold == 20 and Run.carried.keepsake == 3, "health, potions, gold and the game's own things carry over")
 	return main
 
@@ -112,6 +121,7 @@ func _check_large_room(main: RoomRun) -> void:
 	player.position = Vector2(620, 270)
 	await _ticks(3)
 	_check(main.get_viewport().canvas_transform.origin.is_equal_approx(Vector2(-320, -108)), "and at its bottom right, %s" % main.get_viewport().canvas_transform.origin)
+	_check(main.room.marked("A")[0].y == 0 and main.room.marked("B")[0].y == 17, "its exits are in the top and bottom walls")
 
 
 func _check_offscreen(main: RoomRun) -> void:
@@ -140,10 +150,13 @@ func _check_shop(main: RoomRun) -> RoomRun:
 	await _ticks(3)
 	main.exits = ["shop", "fight"]
 	Run.gold = 20
+	var signs := main.sign_spots()
+	_check(signs[0].y > Room.TILE and signs[1].y < main.room.bounds().end.y - Room.TILE, "the signs sit inside the room, below the top exit and above the bottom one, %s" % [signs])
 	main.player.position = _cell(main.room.marked("A")[0])
 	await _ticks(5)
 	main = current_scene as RoomRun
 	await _ticks(2)
+	_check(main.player.position.y > main.room.bounds().size.y * 0.6, "leaving by the top, the player comes in at the bottom, %s" % main.player.position)
 	_check(Run.kind == "shop" and main.stage == RoomRun.Stage.OPEN and main.pads.size() == 2 and main.living_enemies().is_empty(), "a shop has no fight and two potions for sale")
 	var potions := main.potions
 	main.player.position = main.pads[0].position
@@ -168,6 +181,12 @@ func _check_boss(main: RoomRun) -> RoomRun:
 		each.hurt(999, Vector2.ZERO, false)
 	await _ticks(3)
 	_check(main.result == Arena.Result.CLEAR, "beating the last room wins the run")
+	var lines := main.result_lines()
+	_check(lines.size() == 4 and lines[0] == "ROOM 5/5" and lines[1].begins_with("TIME ") and lines[2] == "GOLD %d" % Run.gold, "the end shows the room, the time and the gold, %s" % [lines])
+	main.player.health = main.player.max_health
+	_check(main.rank() == "S" and main.result_lines()[3] == "SCORE 100", "a won run is ranked by its score, here the health kept: %s %s" % [main.rank(), main.result_lines()[3]])
+	main.player.health = main.player.max_health / 2
+	_check(main.rank() == "B", "half the health is rank B, %s" % main.rank())
 	return main
 
 
@@ -179,6 +198,7 @@ func _check_restart(main: RoomRun) -> void:
 	main.player.take_hit(999)
 	await _ticks(2)
 	_check(main.result == Arena.Result.DOWN, "going down loses the run")
+	_check(main.rank() == "" and not main.result_lines().any(func(line: String) -> bool: return line.begins_with("SCORE")), "and has no rank or score")
 
 
 func _hud(main: RoomRun) -> RunHud:

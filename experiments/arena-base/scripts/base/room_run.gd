@@ -3,7 +3,8 @@ extends Arena
 ## A run of rooms. The player came in through the last room's exit, so the fight starts as soon as a room does: the
 ## first wave comes after a moment, far from the player. Beaten enemies drop gold and sometimes a potion (Q drinks
 ## one). Once a room is clear, gold and potions are drawn to the player and the exits (`A` and `B` in the layout)
-## open under signs that name the next room; walking into one goes on. The rooms in `run.bosses` hold a boss;
+## open under signs that name the next room; walking into one goes on. Exits may be in any wall; the next room lets
+## the player in on the side opposite the one they left by. The rooms in `run.bosses` hold a boss;
 ## beating the last room wins the run. A shop has no fight, sells potions, and its exits are open from the start.
 ## Rooms may be larger than the screen: the camera follows, and enemies off it neither attack nor go unmarked.
 ## What carries between rooms is in `Run`; restarting begins a new run.
@@ -35,9 +36,11 @@ func _ready() -> void:
 		player.health = mini(Run.health, player.max_health)
 	potions = Run.potions if Run.potions >= 0 else int(balance.potion.start)
 	elapsed = Run.time
-	_restore()
 	for mark in EXIT_MARKS:
 		_set_marked(mark, Room.WALL)
+	if Run.entry != "":
+		player.position = _entry_point(Run.entry)
+	_restore()
 	if Run.kind == "shop":
 		var middle := room.bounds().get_center()
 		for side: float in [-1.0, 1.0]:
@@ -90,15 +93,15 @@ func _layouts() -> Array:
 			"####################",
 		],
 		[
-			"########################################",
+			"##############################AA########",
 			"#......................................#",
-			"#..........o..............o............A",
-			"#......................................A",
+			"#..........o..............o............#",
+			"#......................................#",
 			"#......................................#",
 			"#.P.............###....................#",
 			"#......................................#",
-			"#......................................B",
-			"#..........o..............o............B",
+			"#......................................#",
+			"#..........o..............o............#",
 			"#......................................#",
 			"#......................................#",
 			"#...............###....................#",
@@ -107,7 +110,7 @@ func _layouts() -> Array:
 			"#..........o..............o............#",
 			"#......................................#",
 			"#......................................#",
-			"########################################",
+			"##############################BB########",
 		],
 	]
 
@@ -144,6 +147,43 @@ func _skill_buttons() -> Dictionary:
 
 func _make_hud() -> ArenaHud:
 	return RunHud.new()
+
+
+## The room reached, the time and the gold, and for a won run its score.
+func result_lines() -> Array[String]:
+	var lines: Array[String] = ["ROOM %d/%d" % [Run.room, int(balance.run.rooms)], "TIME %.1fs" % elapsed, "GOLD %d" % Run.gold]
+	if result == Result.CLEAR and balance.run.has("ranks"):
+		lines.append("SCORE %d" % roundi(score()))
+	return lines
+
+
+## Game: how well a won run went, from 0 to 100. The base counts the health kept.
+func score() -> float:
+	return 100.0 * player.health / player.max_health
+
+
+## The first of `run.ranks` whose `score` the run reached; none for a lost run or without `run.ranks`.
+func rank() -> String:
+	if result != Result.CLEAR or not balance.run.has("ranks"):
+		return ""
+	var reached := score()
+	for entry: Dictionary in balance.run.ranks:
+		if reached >= float(entry.score):
+			return entry.rank
+	return ""
+
+
+## Where each exit's sign is written: inside the room, a tile in from the exit's middle.
+func sign_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for i in exits.size():
+		var cells := room.marked(EXIT_MARKS[i])
+		var middle := Vector2.ZERO
+		for cell in cells:
+			middle += Vector2(cell) * Room.TILE + Vector2.ONE * Room.TILE / 2.0
+		middle /= cells.size()
+		spots.append(middle + _inward(_side_of(cells[0])) * Room.TILE)
+	return spots
 
 
 ## Drinks a potion if there is one and health is not full.
@@ -297,6 +337,7 @@ func _exit_under(at: Vector2) -> int:
 
 
 func _leave(kind: String) -> void:
+	Run.entry = _side_of(room.marked(EXIT_MARKS[exits.find(kind)])[0])
 	_leave_pickups()
 	_carry()
 	Run.room += 1
@@ -319,18 +360,52 @@ func _set_marked(mark: String, tile: Vector2i) -> void:
 		room.set_cell(cell, 0, tile)
 
 
-## Each sign is written beside its exit, on the side toward the middle of the room.
+## The wall a cell of the room's edge is in.
+func _side_of(cell: Vector2i) -> String:
+	var size := Vector2i(room.bounds().size) / Room.TILE
+	if cell.x == 0:
+		return "left"
+	if cell.x == size.x - 1:
+		return "right"
+	return "top" if cell.y == 0 else "bottom"
+
+
+func _inward(side: String) -> Vector2:
+	return { "left": Vector2.RIGHT, "right": Vector2.LEFT, "top": Vector2.DOWN, "bottom": Vector2.UP }[side]
+
+
+## The floor nearest the middle of the wall opposite `left_by`, a tile and a half in.
+func _entry_point(left_by: String) -> Vector2:
+	var bounds := room.bounds()
+	var inset := Room.TILE * 1.5
+	var wanted: Vector2 = {
+		"right": Vector2(bounds.position.x + inset, bounds.get_center().y),
+		"left": Vector2(bounds.end.x - inset, bounds.get_center().y),
+		"top": Vector2(bounds.get_center().x, bounds.end.y - inset),
+		"bottom": Vector2(bounds.get_center().x, bounds.position.y + inset),
+	}[left_by]
+	var best := room.player_start()
+	for point in room.spawn_points(wanted, 0.0):
+		if point.distance_to(wanted) < best.distance_to(wanted):
+			best = point
+	return best
+
+
+## Each sign is written inside the room beside its exit: before a right exit, after a left one, centered under a top
+## exit and over a bottom one.
 func _draw_signs() -> void:
 	if stage != Stage.OPEN:
 		return
 	var font := ThemeDB.fallback_font
-	var middle := room.bounds().get_center()
+	var spots := sign_spots()
 	for i in exits.size():
-		var top: Vector2i = room.marked(EXIT_MARKS[i])[0]
 		var text := exits[i].to_upper()
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		var cell := Vector2(top) * Room.TILE
-		var x := cell.x - width - 2.0 if cell.x > middle.x else cell.x + Room.TILE + 2.0
-		var at := Vector2(x, cell.y + 12.0)
+		var at := spots[i] + Vector2(-width / 2.0, 3.0)
+		match _side_of(room.marked(EXIT_MARKS[i])[0]):
+			"right":
+				at.x = spots[i].x - width + Room.TILE / 2.0 - 2.0
+			"left":
+				at.x = spots[i].x - Room.TILE / 2.0 + 2.0
 		_signs.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 2, Color.BLACK)
 		_signs.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(balance.palette.gold if exits[i] == "boss" else balance.palette.ui))

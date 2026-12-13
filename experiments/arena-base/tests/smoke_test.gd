@@ -58,6 +58,10 @@ func _initialize() -> void:
 	await _check_heal(current_scene as Arena)
 	await _check_lunge(current_scene as Arena)
 	await _check_aim(current_scene as Arena)
+	await _check_friends(current_scene as Arena)
+	await _check_moves(current_scene as Arena)
+	await _check_dodge_cancel(current_scene as Arena)
+	await _check_lunging_enemy(current_scene as Arena)
 
 	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
 	current_scene.free()
@@ -112,6 +116,23 @@ func _check_shooter(main: Arena) -> void:
 		await physics_frame
 	await create_timer(0.35).timeout
 	_check(absf(shooter.cast_fraction() - 0.5) < 0.1 and player.health == 100, "a bar fills while a shooter aims")
+	shooter.set_physics_process(false)
+	var walker := main.spawn_enemy("walker", player.position + Vector2(15, 0))
+	while walker.state != ArenaEnemy.State.TELEGRAPH:
+		await physics_frame
+	_check(not walker.is_warning(), "white only in its last moment")
+	var plain := Color(main.balance.enemies.walker.color)
+	var at_start := walker._body_color()
+	await create_timer(0.15).timeout
+	var cast := Color(main.balance.palette.cast)
+	_check(_gap(walker._body_color(), cast) < _gap(at_start, cast) and at_start != plain, "its body takes the bar's color as the attack nears")
+	_check(absf(walker.cast_fraction() - 0.4) < 0.15, "and while a melee attack winds up, %.2f" % walker.cast_fraction())
+	while walker.state == ArenaEnemy.State.TELEGRAPH and not walker.is_warning():
+		await physics_frame
+	_check(walker._timer <= ArenaEnemy.CAST_WARN, "which is the last 0.2 s")
+	_check(_gap(walker._body_color(), Color.WHITE) < 0.6, "when the body flashes white too, %s" % walker._body_color())
+	walker.free()
+	shooter.set_physics_process(true)
 	await create_timer(1.2).timeout
 	_check(player.health == 90 and shooter.position.x > 235.0, "the shot takes 10 and the shooter backs off, left %d at %s" % [player.health, shooter.position])
 	_clear(main)
@@ -300,6 +321,134 @@ func _check_aim(main: Arena) -> void:
 		main.balance.combo[i].erase("aimAssist")
 		main.balance.combo[i].arcDegrees = arcs[i]
 	aside.free()
+
+
+func _check_friends(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	player.health = player.max_health
+	var cart := Protected.new()
+	cart.setup(main, 50, 6.0, Color.BROWN)
+	cart.position = player.position + Vector2(100, 0)
+	main.add_child(cart)
+	var walker := main.spawn_enemy("walker", player.position + Vector2(120, 0))
+	await _ticks(2)
+	_check(main.friends() == [player, cart], "a Protected joins the player's side")
+	_check(walker._target() == cart, "an enemy goes for the nearest of the player's side")
+	for i in 300:
+		if cart.health < cart.max_health:
+			break
+		await physics_frame
+	_check(cart.health == 42 and player.health == player.max_health, "and its strike lands on it, %d" % cart.health)
+	walker.free()
+	var shot := Shot.spawn(main, cart.position + Vector2(40, 0), Vector2.LEFT, main.balance.enemies.shooter)
+	await create_timer(0.5).timeout
+	_check(not is_instance_valid(shot) and cart.health == 32 and player.health == player.max_health, "a shot stops at the first of the side it meets, %d" % cart.health)
+	cart.heal(5)
+	_check(cart.health == 37, "it can be healed")
+	cart.take_hit(99)
+	_check(not cart.is_alive() and main.friends() == [player], "and falls off the side at 0")
+	cart.free()
+
+
+## How far apart two colors are, by their red, green and blue.
+func _gap(one: Color, other: Color) -> float:
+	return Vector3(one.r, one.g, one.b).distance_to(Vector3(other.r, other.g, other.b))
+
+
+func _check_moves(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	var brute := main.spawn_enemy("brute", player.position + Vector2(100, 0))
+	brute.set_physics_process(false)
+	var names := func(distance: float) -> Array: return brute.moves_in_reach(distance).map(func(each: Dictionary) -> String: return each.name)
+	_check(names.call(20.0) == ["smash", "quake"] and names.call(50.0) == ["charge"] and names.call(80.0).is_empty(), "an enemy with moves picks among those in reach, %s %s" % [names.call(20.0), names.call(50.0)])
+	brute.position = player.position + Vector2(50, 0)
+	brute._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+	_check(brute.move.name == "charge" and is_equal_approx(brute._timer, 0.7) and brute.attack() == brute.move, "and winds that move up for its time, %s" % brute.move.name)
+	brute.move = brute._data.moves[0]
+	brute._enter(ArenaEnemy.State.RECOVER, 0.0)
+	_check(brute._chain == "smash2" and brute._can_attack(), "a move with a follow-up commits to it")
+	brute.position = player.position + Vector2(100, 0)
+	brute._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+	_check(brute.move.name == "smash2", "even out of reach")
+	brute.move = brute._data.moves[0]
+	brute.state = ArenaEnemy.State.TELEGRAPH
+	brute._enter(ArenaEnemy.State.RECOVER, 0.0)
+	brute._enter(ArenaEnemy.State.STAGGER, 0.3)
+	_check(brute._chain == "", "a stagger breaks the chain")
+	brute.position = player.position
+	_check(not brute.moves_in_reach(brute._reach_to_target()).is_empty(), "standing right on its target it still has moves in reach")
+	_check(not brute.enraged() and is_equal_approx(brute.pace(), 1.0), "above half health it is calm")
+	brute.hurt(brute.health - brute.max_health / 2, player.position, false)
+	_check(brute.enraged() and is_equal_approx(brute.pace(), 0.8) and is_equal_approx(brute.weight_of(brute._data.moves[3]), 3.0), "at half it grows enraged: quicker, and quaking more")
+	_check(_numbers(main).any(func(n: DamageNumber) -> bool: return n.text == "ENRAGED"), "and ENRAGED shows")
+	brute.position = player.position + Vector2(20, 0)
+	brute._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+	_check(is_equal_approx(brute._timer, float(brute.move.telegraph) * 0.8), "its wind-ups take 0.8 of the time, %.2f" % brute._timer)
+	brute.free()
+	var walker := main.spawn_enemy("walker", player.position + Vector2(100, 0))
+	walker.set_physics_process(false)
+	walker._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+	_check(walker.move.is_empty() and walker.attack() == walker._data and is_equal_approx(walker._timer, 0.4), "one without moves keeps its own attack")
+	walker.free()
+
+
+func _check_dodge_cancel(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	await create_timer(0.8).timeout
+	for at_state: int in [ArenaPlayer.State.WINDUP, ArenaPlayer.State.ACTIVE, ArenaPlayer.State.RECOVERY]:
+		player._enter(ArenaPlayer.State.FREE, 0.0)
+		player._dodge_wait = 0.0
+		player.press("attack")
+		for i in 60:
+			if player.state == at_state:
+				break
+			await physics_frame
+		player.press("dodge")
+		await _ticks(1)
+		_check(player.state == ArenaPlayer.State.DODGE, "a dodge cancels a swing in state %d" % at_state)
+		await create_timer(0.3).timeout
+
+
+func _check_lunging_enemy(main: Arena) -> void:
+	_clear(main)
+	var player := main.player
+	var brute := main.spawn_enemy("brute", player.position + Vector2(55, 0))
+	await _ticks(1)
+	brute.set_physics_process(false)
+	brute.facing = Vector2.LEFT
+	brute._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+	_check(brute.move.name == "charge", "from 50 px the brute charges")
+	_check(is_equal_approx(brute.warn_zone(), 1.0 - 0.2 / 0.7), "the bar marks where the last 0.2 s begins, %.2f" % brute.warn_zone())
+	var from := brute.position.x
+	brute.set_physics_process(true)
+	for i in 60:
+		if brute.state != ArenaEnemy.State.TELEGRAPH:
+			break
+		await physics_frame
+	var moved := from - brute.position.x
+	_check(absf(moved - 24.0) < 2.0, "a move with a step lunges that far while it winds up, %.1f" % moved)
+	brute.free()
+	var close := main.spawn_enemy("brute", player.position + Vector2(36, 0))
+	await _ticks(1)
+	close.set_physics_process(false)
+	close.facing = Vector2.LEFT
+	# From 31 px it may charge or quake; only the charge lunges.
+	for i in 30:
+		close._enter(ArenaEnemy.State.TELEGRAPH, 0.0)
+		if close.move.name == "charge":
+			break
+	close.set_physics_process(true)
+	for i in 60:
+		if close.state != ArenaEnemy.State.TELEGRAPH:
+			break
+		await physics_frame
+	var gap := close.position.x - player.position.x
+	_check(gap >= close.radius + ArenaPlayer.RADIUS, "but stops short of its target, gap %.1f" % gap)
+	close.free()
+	player.health = player.max_health
 
 
 func _numbers(main: Arena) -> Array:
