@@ -3,6 +3,8 @@ extends CharacterBody2D
 ## The player every game starts from: eight-way facing, a combo and a dodge with a wait.
 ## Each attack of the combo may lunge (`step`, px) the way the player faces during its windup, stopping short of an
 ## enemy ahead, and may let the player walk while it lasts (`moveScale`, a part of the full speed; 0 roots them).
+## An attack with `aimAssist` (degrees) turns, as it lands, toward the enemy least off the facing within that angle,
+## so the eight ways can still hit an enemy that stands between two of them.
 ## Presses are buffered briefly, so one made during a hit stop or a recovery is not lost.
 ## A game extends this with its own states, numbered from 100, and overrides the functions marked "Game:".
 
@@ -16,6 +18,8 @@ const DIAGONAL_GRACE := 0.08
 const LUNGE_GAP := 2.0
 ## An enemy counts as ahead within this angle of the facing, either way.
 const LUNGE_CONE := PI / 4.0
+## Two enemies closer than this in how far off they are count as equally off, and the nearer is aimed at.
+const AIM_TIE := deg_to_rad(2.0)
 const HEAL_FLASH_TIME := 0.6
 const HEAL_COLOR := Color("#7dff8a")
 
@@ -309,12 +313,33 @@ func _enter(next: int, duration: float) -> void:
 	_timer = duration
 
 
+## The way the current hit goes: at the enemy on the screen least off the facing within `aimAssist` degrees, the
+## nearer of two about as far off; the facing when there is none or the hit has no `aimAssist`.
+func aim_direction() -> Vector2:
+	var cone := deg_to_rad(float(_hit.get("aimAssist", 0.0)))
+	var aim := facing
+	var best_off := INF
+	var best_distance := INF
+	for enemy in _main.living_enemies():
+		var to_enemy := enemy.global_position - global_position
+		var off := absf(facing.angle_to(to_enemy))
+		if off > cone or not _main.is_on_screen(enemy.global_position):
+			continue
+		var tied := absf(off - best_off) <= AIM_TIE
+		if (tied and to_enemy.length() < best_distance) or (not tied and off < best_off):
+			aim = to_enemy.normalized()
+			best_off = off
+			best_distance = to_enemy.length()
+	return aim
+
+
 func _resolve_hit() -> void:
-	MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, facing, _swing_color())
+	var aim := aim_direction()
+	MeleeSwing.spawn(_main.effects, global_position, _hit.range, _hit.arcDegrees, aim, _swing_color())
 	_main.sfx.play("swing")
 	var struck: Array[ArenaEnemy] = []
 	for enemy in _main.living_enemies():
-		if MeleeSwing.reaches(_hit.range, _hit.arcDegrees, facing, enemy.global_position - global_position, enemy.radius):
+		if MeleeSwing.reaches(_hit.range, _hit.arcDegrees, aim, enemy.global_position - global_position, enemy.radius):
 			# Each enemy struck gets its own roll.
 			var hit := roll_damage(float(_hit.damage) * _damage_scale())
 			_hit_enemy(enemy, hit.amount, hit.critical)

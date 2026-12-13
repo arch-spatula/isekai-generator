@@ -57,6 +57,7 @@ func _initialize() -> void:
 	await _check_sounds(current_scene as Arena)
 	await _check_heal(current_scene as Arena)
 	await _check_lunge(current_scene as Arena)
+	await _check_aim(current_scene as Arena)
 
 	# Quitting while a sound still plays can report it as a leaked resource, so the scene goes first.
 	current_scene.free()
@@ -261,6 +262,44 @@ func _check_lunge(main: Arena) -> void:
 	await _ticks(2)
 	player._physics_process(0.0)
 	_check(player.position.is_finite(), "nor the dodge, at %s" % [player.position])
+
+
+func _check_aim(main: Arena) -> void:
+	_clear(main)
+	await create_timer(0.6).timeout
+	var player := main.player
+	player.facing = Vector2.RIGHT
+	var at := player.global_position
+	var aside := main.spawn_enemy("walker", at + Vector2.from_angle(deg_to_rad(15.0)) * 60.0)
+	aside.set_physics_process(false)
+	player._hit = { "aimAssist": 25.0 }
+	var aim := player.aim_direction()
+	_check(absf(rad_to_deg(aim.angle()) - 15.0) < 0.5, "with aimAssist a hit turns to an enemy 15 degrees off, %.1f" % rad_to_deg(aim.angle()))
+	player._hit = {}
+	_check(player.aim_direction() == Vector2.RIGHT, "without it the hit goes the way the player faces")
+	player._hit = { "aimAssist": 25.0 }
+	aside.position = at + Vector2.from_angle(deg_to_rad(40.0)) * 60.0
+	_check(player.aim_direction() == Vector2.RIGHT, "an enemy outside the angle is not aimed at")
+	aside.position = at + Vector2.from_angle(deg_to_rad(10.0)) * 90.0
+	var near := main.spawn_enemy("walker", at + Vector2.from_angle(deg_to_rad(-11.0)) * 40.0)
+	near.set_physics_process(false)
+	_check(absf(rad_to_deg(player.aim_direction().angle()) + 11.0) < 0.5, "of two about as far off, the nearer is aimed at")
+	aside.position = at + Vector2.from_angle(deg_to_rad(3.0)) * 90.0
+	_check(absf(rad_to_deg(player.aim_direction().angle()) - 3.0) < 0.5, "otherwise the one least off")
+	# A swing with aimAssist is drawn and lands the way it aims.
+	near.free()
+	aside.position = at + Vector2.from_angle(deg_to_rad(20.0)) * 34.0
+	var arcs: Array = main.balance.combo.map(func(entry: Dictionary) -> float: return entry.arcDegrees)
+	for entry: Dictionary in main.balance.combo:
+		entry.aimAssist = 25.0
+		entry.arcDegrees = 20.0
+	player.press("attack")
+	await create_timer(0.3).timeout
+	_check(aside.health < aside.max_health, "a narrow swing that aims reaches an enemy 20 degrees off, %d" % aside.health)
+	for i in main.balance.combo.size():
+		main.balance.combo[i].erase("aimAssist")
+		main.balance.combo[i].arcDegrees = arcs[i]
+	aside.free()
 
 
 func _numbers(main: Arena) -> Array:
