@@ -1,6 +1,8 @@
 class_name Room
 extends TileMapLayer
-## A room built from rows of text. `#` is a wall, `o` a pillar, `P` the player's start.
+## A room built from rows of text. `#` is a wall, `o` a pillar, `P` the player's start. Any other letter is floor
+## that a game gives a meaning, such as an exit; `marked` finds it. A room may be any size; one larger than the screen
+## is followed by the camera.
 
 const TILE := 16
 const FLOOR := Vector2i(0, 0)
@@ -39,6 +41,24 @@ func player_start() -> Vector2:
 			return map_to_local(Vector2i(x, y))
 	assert(false, "room layout has no P")
 	return Vector2.ZERO
+
+
+## The cells marked with `mark` in the layout.
+func marked(mark: String) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y in _layout.size():
+		for x in _layout[y].length():
+			if _layout[y][x] == mark:
+				cells.append(Vector2i(x, y))
+	return cells
+
+
+## The whole room in pixels.
+func bounds() -> Rect2:
+	var width := 0
+	for row in _layout:
+		width = maxi(width, row.length())
+	return Rect2(Vector2.ZERO, Vector2(width, _layout.size()) * TILE)
 
 
 func is_wall(world_position: Vector2) -> bool:

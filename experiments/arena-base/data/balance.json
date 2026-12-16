@@ -6,18 +6,29 @@
     "dodge": { "distance": 40, "duration": 0.22, "invulnerable": 0.18, "cooldown": 0.5 }
   },
   "combo": [
-    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
-    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18 },
-    { "range": 46, "arcDegrees": 60, "damage": 15, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3 }
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18, "step": 6 },
+    { "range": 36, "arcDegrees": 120, "damage": 10, "interrupts": false, "windup": 0.12, "active": 0.06, "recovery": 0.18, "step": 6 },
+    { "range": 46, "arcDegrees": 60, "damage": 15, "interrupts": true, "windup": 0.18, "active": 0.08, "recovery": 0.3, "step": 12 }
   ],
   "enemies": {
     "walker": {
       "radius": 5, "health": 30, "moveSpeed": 48, "attackRange": 20, "attackDegrees": 90,
-      "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650"
+      "damage": 8, "telegraph": 0.4, "recovery": 0.5, "color": "#7fa650", "gold": [2, 5]
     },
     "shooter": {
       "radius": 5, "health": 30, "moveSpeed": 34, "keepDistance": 90, "attackRange": 108, "shotSpeed": 120, "shotRadius": 3,
-      "damage": 10, "telegraph": 0.7, "recovery": 0.9, "color": "#b0684a"
+      "damage": 10, "telegraph": 0.7, "recovery": 0.9, "color": "#b0684a", "gold": [3, 6]
+    },
+    "brute": {
+      "radius": 9, "health": 160, "moveSpeed": 30, "attackRange": 26, "attackDegrees": 100,
+      "damage": 16, "telegraph": 0.8, "recovery": 0.8, "color": "#8a5a8a", "gold": [20, 30], "potionChance": 1.0,
+      "moves": [
+        { "name": "smash", "attackRange": 26, "attackDegrees": 100, "damage": 16, "telegraph": 0.6, "recovery": 0.3, "weight": 2, "then": "smash2" },
+        { "name": "smash2", "attackRange": 28, "attackDegrees": 100, "damage": 18, "telegraph": 0.45, "recovery": 0.7, "weight": 0 },
+        { "name": "charge", "attackRange": 60, "attackDegrees": 24, "minRange": 30, "damage": 20, "telegraph": 0.7, "recovery": 0.9, "weight": 2, "step": 24 },
+        { "name": "quake", "attackRange": 44, "attackDegrees": 360, "damage": 22, "telegraph": 0.9, "recovery": 1.0, "weight": 1 }
+      ],
+      "phase": { "at": 0.5, "pace": 0.8, "weights": { "quake": 3 } }
     }
   },
   "interruptStagger": 0.3,
@@ -31,6 +42,22 @@
     "player": "#e8c170",
     "telegraph": "#ffffff",
     "cast": "#ffd24a",
-    "ui": "#f2e9d8"
-  }
+    "ui": "#f2e9d8",
+    "gold": "#ffd24a",
+    "potion": "#e0506a",
+    "enraged": "#ff3a2a"
+  },
+  "run": {
+    "rooms": 5,
+    "bosses": { "5": "brute" },
+    "bossEscort": ["walker", "walker"],
+    "choices": ["fight", "elite", "shop"],
+    "pool": [{ "type": "walker", "from": 1 }, { "type": "shooter", "from": 2 }],
+    "eliteLead": ["shooter"],
+    "eliteGoldScale": 2,
+    "spawnDistance": 140,
+    "ranks": [{ "rank": "S", "score": 90 }, { "rank": "A", "score": 70 }, { "rank": "B", "score": 40 }, { "rank": "C", "score": 0 }]
+  },
+  "potion": { "heal": 40, "price": 15, "start": 1, "dropChance": 0.08 },
+  "bigCoin": 5
 }
