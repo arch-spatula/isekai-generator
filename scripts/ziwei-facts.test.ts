@@ -49,6 +49,8 @@ test('명궁 with main stars: 酉 命宮, 三合 巳·丑, 對宮 卯', () => {
   ])
   // 化忌 田宅(子) → 대궁 午
   expect(lines.find((line) => line.startsWith('化忌 충'))).toEndWith(': 子女 壬午 ← 田宅 太陰 化忌')
+  // 十二宮 표에서 天馬는 財帛 辛巳의 吉 줄에 있다. 吉 수에 합산되지 않고 이름과 궁으로 남는다.
+  expect(lines.find((line) => line.startsWith('天馬 위치'))).toEndWith(': 財帛 (巳)')
   // 삼방사정 酉·丑·巳·卯: 破軍 命宮, 貪狼 官祿, 七殺 財帛
   expect(lines.find((line) => line.startsWith('殺破狼'))).toEndWith(': 예 — 삼방사정 안: 七殺 財帛, 破軍 命宮, 貪狼 官祿')
   // 天機·天梁 疾厄(辰), 天同·太陰 田宅(子)는 삼방사정 밖
