@@ -54,4 +54,5 @@
 - [생성 게임의 엔진으로 Godot을 쓴다](2026-12-03-adopt-godot.md)
 - [GDD 클래스를 생업이 아니라 파티에서 맡을 역할에서 정하고 장르 클래스 이름으로 부른다](2026-12-09-class-from-role.md)
 - [GDD의 장 사건·이름·부업을 생업이 아니라 모험과 장르에서 정하고, writer는 생업 무대를 걷어 낸 일생 사본을 읽는다](2026-12-10-gdd-content-from-adventure.md)
+- [신살과 보조성 중 역마·화개·天馬만 골라 놓인 자리의 시기와 영역에서 읽는다](2026-12-16-yeokma-hwagae-cheonma.md) — 화개는 효과를 판정하지 못함
 - [스토리 영감용 해석의 방어 문구를 생성 지시와 사후 편집에서 제거](2026-11-09-interpretation-defensive-wording-editing.md) — 2026-11-09 결정 기록

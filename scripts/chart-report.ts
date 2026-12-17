@@ -96,6 +96,8 @@ export const KO_TEXT: Record<string, string> = {
   'saju.sal.baekho': '백호살',
   'saju.sal.goegang': '괴강살',
   'saju.sal.hongyeom': '홍염살',
+  'saju.sal.yeokma': '역마살',
+  'saju.sal.hwagae': '화개살',
   'saju.injong.desc': '— 누락 십성의 양간 인종',
 }
 
@@ -230,6 +232,11 @@ export function sajuToText(result: SajuResult, locale?: Locale): string {
   if (specialSals.baekho) salItems.push(t('saju.sal.baekho'))
   if (specialSals.goegang) salItems.push(t('saju.sal.goegang'))
   if (specialSals.hongyeom) salItems.push(t('saju.sal.hongyeom'))
+  // 십이신살(연지 기준) 중 역마·화개만 쓴다. 年柱는 기준 자리라 띠로만 정해지므로 뺀다. 결정: docs/ADR/2026-12-16-yeokma-hwagae-cheonma.md
+  for (const [spirit, key] of [['驛馬', 'saju.sal.yeokma'], ['華蓋', 'saju.sal.hwagae']]) {
+    const at = pillars.flatMap((p, i) => i < 3 && !(i === 0 && q) && p.sinsal === spirit ? [PILLAR_NAMES[i]] : [])
+    if (at.length > 0) salItems.push(`${t(key)}(${at.join(',')})`)
+  }
   if (salItems.length > 0) {
     lines.push('神殺')
     lines.push('─────')

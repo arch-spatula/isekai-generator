@@ -101,6 +101,10 @@ export function ziweiFactsToText(chart: ZiweiChart): string {
   const jiTarget = palaceAt(chart, shiftZhi(jiPalace.zhi, 6))
   lines.push(`化忌 충 (생년 化忌 궁의 대궁, +6지지): ${jiTarget.name} ${jiTarget.ganZhi} ← ${jiPalace.name} ${jiStar.name} 化忌`)
 
+  // 天馬는 보조성 수에서는 吉 하나로 합산돼 이름이 사라진다. 결정: docs/ADR/2026-12-16-yeokma-hwagae-cheonma.md
+  const maPalace = Object.values(chart.palaces).find((palace) => palace.stars.some((star) => star.name === '天馬'))!
+  lines.push(`天馬 위치 (움직임과 먼 길의 별이 놓인 궁): ${maPalace.name} (${maPalace.zhi})`)
+
   // 大限은 세는나이라 1을 빼 출생 연도 차인 생애 단계 나이와 대조한다.
   const daxian = getDaxianList(chart).map((item) => ({ label: `${item.palaceName} ${item.ganZhi}`, from: item.ageStart, to: item.ageEnd }))
   if (daxian[0].from > 1) daxian.unshift({ label: '大限 이전', from: 1, to: daxian[0].from - 1 })

@@ -113,3 +113,39 @@ test('--out-dir creates no file when the calculation fails', () => {
   expect(result.stderr.toString()).toContain('Missing required option: --gender')
   expect(readdirSync(dir)).toEqual([])
 })
+
+/** 보고서의 神殺 줄 */
+function sinsalLine(report: string): string {
+  const lines = report.split('\n')
+  return lines[lines.indexOf('神殺') + 2]
+}
+
+// 기대값은 연지 기준 십이신살 규칙으로 손으로 골랐다. 申子辰年은 寅이 역마·辰이 화개, 巳酉丑年은 亥가 역마·丑이 화개다.
+// 年柱는 기준 자리라 화개가 붙어도(辰戌丑未年) 띠로만 정해지므로 쓰지 않는다.
+const sinsalInput = (year: number, month: number, day: number, hour: number): BirthInput => (
+  { ...firstInput, year, month, day, hour, minute: 0 }
+)
+
+test('神殺 lists 역마살 by pillar and leaves out the 화개 of the year pillar itself', async () => {
+  // 時卯 日寅 月寅 年辰: 寅이 日·月에 있고, 辰은 年柱에만 있다.
+  const line = sinsalLine(await allChartsToText(sinsalInput(1976, 2, 20, 6)))
+
+  expect(line).toContain('역마살(日柱,月柱)')
+  expect(line).not.toContain('화개살')
+})
+
+test('神殺 lists 화개살 when a pillar other than the year has the 화개 branch', async () => {
+  // 時未 日辰 月午 年辰: 辰이 日에 있고, 寅은 없다.
+  const line = sinsalLine(await allChartsToText(sinsalInput(2000, 6, 15, 14)))
+
+  expect(line).toContain('화개살(日柱)')
+  expect(line).not.toContain('역마살')
+})
+
+test('神殺 lists neither when no pillar has the 역마 or 화개 branch', async () => {
+  // 時辰 日辰 月卯 年酉: 巳酉丑年의 亥·丑이 어느 기둥에도 없다.
+  const line = sinsalLine(await allChartsToText(sinsalInput(1993, 3, 12, 9)))
+
+  expect(line).not.toContain('역마살')
+  expect(line).not.toContain('화개살')
+})
