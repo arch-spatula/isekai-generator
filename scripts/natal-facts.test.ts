@@ -35,6 +35,9 @@ test('night chart with Aries rising', async () => {
   // 5H는 Sun·Mercury 둘뿐이라 하우스 스텔리움은 없다.
   expect(line('스텔리움')).toEndWith(': Leo: Sun, Mercury, Venus')
   expect(line('역행')).toEndWith('Saturn, Uranus, Neptune, Pluto')
+  // Planets 표의 Chiron·North Node 행
+  expect(line('Chiron 위치')).toEndWith(': Virgo 6H')
+  expect(line('North Node 위치')).toEndWith(': Scorpio 7H')
   // Sun: Moon·Mars·Venus·Jupiter·Mercury, Mercury: Sun·Moon
   expect(line('메이저 애스펙트 수')).toContain('Sun 5')
   expect(line('메이저 애스펙트 수')).toContain('Mercury 2')

@@ -106,6 +106,12 @@ export function natalFactsToText(chart: NatalChart): string {
     lines.push(`  ${house.number}H ${house.sign}: 룰러 ${ruler.id} in ${ruler.sign} ${ruler.house}H · 행성 ${names(inside)}`)
   }
 
+  // 10행성 집계에는 넣지 않고 위치만 적는다. South Node는 North Node의 반대편이라 뺀다. 결정: docs/ADR/2026-12-18-natal-chiron-node.md
+  const chiron = chart.planets.find((planet) => planet.id === 'Chiron')!
+  const node = chart.planets.find((planet) => planet.id === 'NorthNode')!
+  lines.push(`Chiron 위치 (상처와 그 회복의 점): ${chiron.sign} ${chiron.house}H`)
+  lines.push(`North Node 위치 (일생이 향해 가는 방향의 점): ${node.sign} ${node.house}H`)
+
   const aspectCounts = PLANETS
     .map((id) => ({ id, count: chart.aspects.filter((aspect) => aspect.planet1 === id || aspect.planet2 === id).length }))
     .sort((a, b) => b.count - a.count)
